@@ -1,0 +1,1057 @@
+{% extends "base.html" %}
+
+{% block title %}Strategy Training{% endblock %}
+
+{% block extra_css %}
+<style>
+  .training-timeline {
+    position: relative;
+    height: 60px;
+    margin: 20px 0;
+  }
+
+  .timeline-track {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    height: 4px;
+    background-color: #e9ecef;
+    margin: 30px 0;
+  }
+
+  .timeline-track::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background-color: #0d6efd;
+    width: 0;
+    transition: width 0.3s ease;
+  }
+
+  .phase {
+    position: relative;
+    text-align: center;
+    flex: 1;
+  }
+
+  .phase-indicator {
+    width: 16px;
+    height: 16px;
+    background-color: #e9ecef;
+    border-radius: 50%;
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    transition: background-color 0.3s ease;
+  }
+
+  .phase-label {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .phase.active .phase-indicator {
+    background-color: #0d6efd;
+  }
+
+  .phase.completed .phase-indicator {
+    background-color: #198754;
+  }
+
+  .current-activity {
+    display: flex;
+    align-items: center;
+  }
+
+  .activity-icon {
+    font-size: 2rem;
+    margin-right: 20px;
+    color: #0d6efd;
+  }
+
+  .activity-details {
+    flex: 1;
+  }
+
+  .training-log {
+    height: 200px;
+    overflow-y: auto;
+    font-family: monospace;
+    background-color: #f8f9fa;
+    padding: 10px;
+    border-radius: 4px;
+  }
+
+  .log-entry {
+    margin-bottom: 5px;
+  }
+
+  .timestamp {
+    color: #6c757d;
+    margin-right: 10px;
+  }
+
+  .model-visualization {
+    height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .layer {
+    display: flex;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+
+  .layer-box {
+    background-color: #e9ecef;
+    border-radius: 4px;
+    padding: 5px 10px;
+    margin: 0 5px;
+    font-size: 0.8rem;
+    transition: background-color 0.3s ease;
+  }
+
+  .layer-box.active {
+    background-color: #0d6efd;
+    color: white;
+  }
+
+  .layer-connection {
+    width: 20px;
+    height: 2px;
+    background-color: #adb5bd;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Strategy Training</h1>
+        <div>
+            <a href="{% url 'ml_strategy:training_dashboard' %}" class="btn btn-secondary">Back to Training Dashboard</a>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title">Train Complete Strategy</h5>
+        </div>
+        <div class="card-body">
+            <form id="strategy-training-form" class="row g-3">
+                <div class="col-md-6">
+                    <label for="strategy_name" class="form-label">Strategy Name</label>
+                    <input type="text" class="form-control" id="strategy_name" name="strategy_name" required>
+                </div>
+                <div class="col-md-6">
+                    <label for="strategy_template" class="form-label">Strategy Template</label>
+                    <select class="form-select" id="strategy_template" name="strategy_template" required>
+                        <option value="" selected disabled>Select a strategy template</option>
+                        {% for template in strategy_templates %}
+                        <option value="{{ template.id }}">{{ template.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Data selection section -->
+                <div class="col-md-4">
+                    <label for="symbol" class="form-label">Symbol</label>
+                    <select class="form-select" id="symbol" name="symbol" required>
+                        <option value="" selected disabled>Select a symbol</option>
+                        {% for symbol in symbols %}
+                        <option value="{{ symbol }}">{{ symbol }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="timeframe" class="form-label">Timeframe</label>
+                    <select class="form-select" id="timeframe" name="timeframe" required>
+                        <option value="" selected disabled>Select a timeframe</option>
+                        {% for timeframe in timeframes %}
+                        <option value="{{ timeframe.id }}">{{ timeframe.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="training_period" class="form-label">Training Period</label>
+                    <select class="form-select" id="training_period" name="training_period" required>
+                        <option value="30">Last 30 days</option>
+                        <option value="60">Last 60 days</option>
+                        <option value="90">Last 90 days</option>
+                        <option value="180">Last 180 days</option>
+                    </select>
+                </div>
+
+                <!-- Model Components Section -->
+                <div class="col-12 mt-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Model Components</h6>
+                            <p class="text-muted mb-0">Enable or disable specific model components for this strategy</p>
+                        </div>
+                        <div class="card-body">
+                            <!-- Direction model -->
+                            <div class="mb-3 row align-items-center">
+                                <div class="col-sm-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_direction_model" name="enable_direction_model" checked>
+                                        <label class="form-check-label" for="enable_direction_model">Direction Model</label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-9">
+                                    <select class="form-select" id="direction_model" name="direction_model">
+                                        <option value="" selected disabled>Select a direction model</option>
+                                        {% for model_id, model_name in component_types.direction_model.items %}
+                                        <option value="{{ model_id }}">{{ model_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Magnitude model -->
+                            <div class="mb-3 row align-items-center">
+                                <div class="col-sm-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_magnitude_model" name="enable_magnitude_model" checked>
+                                        <label class="form-check-label" for="enable_magnitude_model">Magnitude Model</label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-9">
+                                    <select class="form-select" id="magnitude_model" name="magnitude_model">
+                                        <option value="" selected disabled>Select a magnitude model</option>
+                                        {% for model_id, model_name in component_types.magnitude_model.items %}
+                                        <option value="{{ model_id }}">{{ model_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Uncertainty model -->
+                            <div class="mb-3 row align-items-center">
+                                <div class="col-sm-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_uncertainty_model" name="enable_uncertainty_model" checked>
+                                        <label class="form-check-label" for="enable_uncertainty_model">Uncertainty Model</label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-9">
+                                    <select class="form-select" id="uncertainty_model" name="uncertainty_model">
+                                        <option value="" selected disabled>Select an uncertainty model</option>
+                                        {% for model_id, model_name in component_types.uncertainty_model.items %}
+                                        <option value="{{ model_id }}">{{ model_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Position sizing model -->
+                            <div class="mb-3 row align-items-center">
+                                <div class="col-sm-3">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="enable_position_sizing" name="enable_position_sizing" checked>
+                                        <label class="form-check-label" for="enable_position_sizing">Position Sizing</label>
+                                    </div>
+                                </div>
+                                <div class="col-sm-9">
+                                    <select class="form-select" id="position_sizing" name="position_sizing">
+                                        <option value="" selected disabled>Select a position sizing model</option>
+                                        {% for model_id, model_name in component_types.position_sizing.items %}
+                                        <option value="{{ model_id }}">{{ model_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Train Complete Strategy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Training Progress Visualization Modal -->
+<div class="modal fade" id="trainingJobModal" tabindex="-1" aria-labelledby="trainingJobModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="trainingJobModalLabel">Training Progress: <span id="job-strategy-name"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Training Phases Timeline -->
+        <div class="training-timeline mb-4">
+          <div class="timeline-track">
+            <div class="phase" data-phase="data-preparation">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Data Preparation</div>
+            </div>
+            <div class="phase" data-phase="model-building">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Model Building</div>
+            </div>
+            <div class="phase" data-phase="training">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Training</div>
+            </div>
+            <div class="phase" data-phase="validation">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Validation</div>
+            </div>
+            <div class="phase" data-phase="saving">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Saving Model</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Activity -->
+        <div class="card mb-4">
+          <div class="card-header">
+            <h6 class="mb-0">Current Activity</h6>
+          </div>
+          <div class="card-body">
+            <div class="current-activity">
+              <div class="activity-icon">
+                <i class="fas fa-cogs"></i>
+              </div>
+              <div class="activity-details">
+                <h5 id="job-stage">Initializing...</h5>
+                <div class="progress mb-2">
+                  <div id="job-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                </div>
+                <p id="activity-description">Preparing to start training process</p>
+                <p><span id="job-progress-text">0%</span> complete</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Training Metrics -->
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h6 class="mb-0">Training Metrics</h6>
+              </div>
+              <div class="card-body">
+                <canvas id="metrics-chart" height="200"></canvas>
+                <div id="no-metrics-message" class="text-center py-4">
+                  <p class="text-muted">Metrics will appear here once training begins</p>
+                </div>
+                <div id="job-metrics" class="mt-3"></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h6 class="mb-0">Model Architecture</h6>
+              </div>
+              <div class="card-body">
+                <div id="model-architecture" class="model-visualization">
+                  <!-- Model architecture visualization will be rendered here -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Training Log -->
+        <div class="card">
+          <div class="card-header">
+            <h6 class="mb-0">Training Log</h6>
+          </div>
+          <div class="card-body">
+            <div id="training-log" class="training-log">
+              <div class="log-entry">
+                <span class="timestamp">00:00:00</span>
+                <span class="message">Training process initialized</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-danger" id="stop-job-btn">Stop Training</button>
+        <button type="button" class="btn btn-primary" id="view-model-btn" style="display: none;">View Model</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Function to ensure Chart.js is loaded before using it
+    function ensureChartJsLoaded() {
+      return new Promise((resolve) => {
+        if (typeof Chart !== 'undefined') {
+          resolve();
+        } else {
+          // Check again in 100ms
+          setTimeout(() => ensureChartJsLoaded().then(resolve), 100);
+        }
+      });
+    }
+    
+    // Initialize Chart.js for metrics visualization
+    let metricsChart = null;
+
+    // Handle enable/disable toggles
+    document.addEventListener('DOMContentLoaded', function() {
+        // Handle enable/disable toggles
+        const toggles = document.querySelectorAll('input[type="checkbox"][name^="enable_"]');
+
+        toggles.forEach(toggle => {
+            const modelType = toggle.name.replace('enable_', '');
+            const selectElement = document.getElementById(modelType);
+
+            // Initial state
+            selectElement.disabled = !toggle.checked;
+
+            // Add event listener
+            toggle.addEventListener('change', function() {
+                selectElement.disabled = !this.checked;
+            });
+        });
+
+        // Handle strategy template selection
+        const strategyTemplateSelect = document.getElementById('strategy_template');
+        strategyTemplateSelect.addEventListener('change', function() {
+            const selectedTemplate = this.value;
+
+            if (selectedTemplate !== 'custom') {
+                // Fetch template configuration
+                fetch(`/ml_strategy/api/strategy_templates/${selectedTemplate}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Update component selections and toggles
+                        for (const [component, value] of Object.entries(data.components)) {
+                            const enableToggle = document.getElementById(`enable_${component}`);
+                            const selectElement = document.getElementById(component);
+
+                            if (enableToggle && selectElement) {
+                                enableToggle.checked = value !== null;
+                                selectElement.disabled = value === null;
+
+                                if (value !== null) {
+                                    // Find the option with the matching value
+                                    const option = Array.from(selectElement.options).find(opt => opt.value === value);
+                                    if (option) {
+                                        option.selected = true;
+                                    }
+                                }
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching template:', error);
+                    });
+            }
+        });
+
+        // Handle form submission
+        const form = document.getElementById('strategy-training-form');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Collect form data
+            const formData = {
+                strategy_name: document.getElementById('strategy_name').value,
+                strategy_template: document.getElementById('strategy_template').value,
+                symbol: document.getElementById('symbol').value,
+                timeframe: document.getElementById('timeframe').value,
+                training_period: document.getElementById('training_period').value
+            };
+
+            // Add component selections and their enabled status
+            const components = ['direction_model', 'magnitude_model', 'uncertainty_model', 'position_sizing'];
+            components.forEach(component => {
+                const enableToggle = document.getElementById(`enable_${component}`);
+                const selectElement = document.getElementById(component);
+
+                formData[`enable_${component}`] = enableToggle.checked;
+                if (enableToggle.checked && selectElement.value) {
+                    formData[component] = selectElement.value;
+                }
+            });
+
+            // Start training job
+            fetch('/ml_strategy/api/training/strategy/start/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Show training job modal
+                    const modal = new bootstrap.Modal(document.getElementById('trainingJobModal'));
+                    document.getElementById('job-strategy-name').textContent = formData.strategy_name;
+
+                    // Reset the visualization
+                    resetTrainingVisualization();
+
+                    modal.show();
+
+                    // Start polling for job status
+                    const jobId = data.job_id;
+                    pollJobStatus(jobId);
+                } else {
+                    alert(`Error: ${data.message}`);
+                }
+            })
+            .catch(error => {
+                console.error('Error starting training job:', error);
+                alert('An error occurred while starting the training job.');
+            });
+        });
+
+        // Handle stop job button
+        document.getElementById('stop-job-btn').addEventListener('click', function() {
+            const jobId = this.dataset.jobId;
+            if (!jobId) return;
+
+            fetch(`/ml_strategy/api/stop-training/${jobId}/`, {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('Training job stopped successfully.');
+                    addLogEntry('Training job stopped by user');
+                } else {
+                    alert(`Error: ${data.message}`);
+                }
+            })
+            .catch(error => {
+                console.error('Error stopping training job:', error);
+                alert('An error occurred while stopping the training job.');
+            });
+        });
+
+        // Handle view model button
+        document.getElementById('view-model-btn').addEventListener('click', function() {
+            const modelId = this.dataset.modelId;
+            if (modelId) {
+                window.location.href = `/ml_strategy/model/${modelId}/`;
+            }
+        });
+    });
+
+    // Function to reset the training visualization
+    function resetTrainingVisualization() {
+      // Reset timeline
+      document.querySelectorAll('.phase').forEach(phase => {
+        phase.classList.remove('active', 'completed');
+      });
+      document.querySelector('.timeline-track').style.width = '0%';
+
+      // Reset current activity
+      document.getElementById('job-stage').textContent = 'Initializing...';
+      document.getElementById('job-progress-bar').style.width = '0%';
+      document.getElementById('activity-description').textContent = 'Preparing to start training process';
+      document.getElementById('job-progress-text').textContent = '0%';
+
+      // Reset metrics chart
+      if (metricsChart) {
+        metricsChart.destroy();
+        metricsChart = null;
+      }
+      document.getElementById('no-metrics-message').style.display = 'block';
+      document.getElementById('job-metrics').innerHTML = '';
+
+      // Reset model architecture
+      document.getElementById('model-architecture').innerHTML = '<p class="text-center text-muted">Model architecture will appear here</p>';
+
+      // Reset training log
+      document.getElementById('training-log').innerHTML = `
+        <div class="log-entry">
+          <span class="timestamp">${formatTimestamp(new Date())}</span>
+          <span class="message">Training process initialized</span>
+        </div>
+      `;
+    }
+
+    // Function to poll job status
+    function pollJobStatus(jobId) {
+        const progressBar = document.getElementById('job-progress-bar');
+        const progressText = document.getElementById('job-progress-text');
+        const stageText = document.getElementById('job-stage');
+        const metricsDiv = document.getElementById('job-metrics');
+        const stopBtn = document.getElementById('stop-job-btn');
+        const viewModelBtn = document.getElementById('view-model-btn');
+
+        stopBtn.dataset.jobId = jobId;
+
+        const interval = setInterval(() => {
+            fetch(`/ml_strategy/api/training-status/${jobId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    // Update training visualization
+                    updateTrainingVisualization(data);
+
+                    // Check if job is completed
+                    if (data.status === 'COMPLETED') {
+                        clearInterval(interval);
+                        progressBar.classList.remove('progress-bar-striped', 'progress-bar-animated');
+                        progressBar.classList.add('bg-success');
+
+                        // Show view model button if model is available
+                        if (data.model && data.model.id) {
+                            viewModelBtn.dataset.modelId = data.model.id;
+                            viewModelBtn.style.display = 'block';
+                        }
+
+                        // Hide stop button
+                        stopBtn.style.display = 'none';
+
+                        // Finalize visualization
+                        finalizeTrainingVisualization(data);
+                    } else if (data.status === 'FAILED' || data.status === 'STOPPED') {
+                        clearInterval(interval);
+                        progressBar.classList.remove('progress-bar-striped', 'progress-bar-animated');
+                        progressBar.classList.add('bg-danger');
+
+                        // Show error message
+                        if (data.error) {
+                            metricsDiv.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+                            addLogEntry(`Error: ${data.error}`);
+                        }
+
+                        // Hide stop button
+                        stopBtn.style.display = 'none';
+
+                        // Finalize visualization
+                        finalizeTrainingVisualization(data);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error polling job status:', error);
+                    addLogEntry(`Error polling status: ${error.message}`);
+                });
+        }, 2000); // Poll every 2 seconds
+    }
+
+    // Function to update the training visualization based on progress data
+    function updateTrainingVisualization(data) {
+      // Update timeline based on current stage
+      updateTimeline(data.current_stage, data.progress);
+
+      // Update current activity
+      document.getElementById('job-stage').textContent = data.current_stage || 'Processing...';
+      document.getElementById('job-progress-bar').style.width = `${data.progress}%`;
+      document.getElementById('job-progress-bar').setAttribute('aria-valuenow', data.progress);
+      document.getElementById('job-progress-text').textContent = `${data.progress}%`;
+
+      // Add description based on stage
+      const descriptions = {
+        'Initializing training': 'Setting up the training environment and parameters',
+        'Splitting data': 'Dividing data into training and validation sets',
+        'Preparing data': 'Preprocessing and transforming input features',
+        'Training model': 'Optimizing model parameters with training data',
+        'Evaluating model': 'Assessing model performance on validation data',
+        'Saving model': 'Persisting the trained model to disk'
+      };
+      document.getElementById('activity-description').textContent = 
+        descriptions[data.current_stage] || 'Processing current stage';
+
+      // Update metrics chart if metrics are available
+      if (data.metrics && Object.keys(data.metrics).length > 0) {
+        updateMetricsChart(data.metrics);
+
+        // Also update the metrics text display
+        let metricsHtml = '<h6>Detailed Metrics:</h6><ul>';
+        for (const [key, value] of Object.entries(data.metrics)) {
+            if (typeof value === 'object') {
+                metricsHtml += `<li>${key}:<ul>`;
+                for (const [subKey, subValue] of Object.entries(value)) {
+                    metricsHtml += `<li>${subKey}: ${typeof subValue === 'number' ? subValue.toFixed(4) : subValue}</li>`;
+                }
+                metricsHtml += '</ul></li>';
+            } else if (typeof value === 'number') {
+                metricsHtml += `<li>${key}: ${value.toFixed(4)}</li>`;
+            } else {
+                metricsHtml += `<li>${key}: ${value}</li>`;
+            }
+        }
+        metricsHtml += '</ul>';
+        document.getElementById('job-metrics').innerHTML = metricsHtml;
+      }
+
+      // Add log entry
+      addLogEntry(`${data.current_stage} - Progress: ${data.progress}%`);
+
+      // Update model architecture visualization based on stage
+      if (data.current_stage === 'Training model' && !document.querySelector('.layer')) {
+        // Only create architecture visualization once
+        createModelArchitecture(data);
+      }
+
+      // Highlight current layer in architecture if training
+      if (data.current_stage === 'Training model') {
+        highlightCurrentLayer(Math.floor(data.progress / 20)); // Simple way to cycle through layers
+      }
+    }
+
+    // Function to update the timeline based on current stage
+    function updateTimeline(stage, progress) {
+      const phases = {
+        'Initializing training': 'data-preparation',
+        'Splitting data': 'data-preparation',
+        'Preparing data': 'data-preparation',
+        'Training model': 'training',
+        'Evaluating model': 'validation',
+        'Saving model': 'saving'
+      };
+
+      const currentPhase = phases[stage] || 'data-preparation';
+      const phaseOrder = ['data-preparation', 'model-building', 'training', 'validation', 'saving'];
+      const currentPhaseIndex = phaseOrder.indexOf(currentPhase);
+
+      // Mark completed and active phases
+      document.querySelectorAll('.phase').forEach((phase, index) => {
+        const phaseId = phase.getAttribute('data-phase');
+        const phaseIndex = phaseOrder.indexOf(phaseId);
+
+        if (phaseIndex < currentPhaseIndex) {
+          phase.classList.add('completed');
+          phase.classList.remove('active');
+        } else if (phaseIndex === currentPhaseIndex) {
+          phase.classList.add('active');
+          phase.classList.remove('completed');
+        } else {
+          phase.classList.remove('active', 'completed');
+        }
+      });
+
+      // Update progress track
+      const progressPercentage = (currentPhaseIndex / (phaseOrder.length - 1)) * 100;
+      document.querySelector('.timeline-track').style.width = `${progressPercentage}%`;
+    }
+
+    // Function to update the metrics chart
+    function updateMetricsChart(metrics) {
+      document.getElementById('no-metrics-message').style.display = 'none';
+
+      // Extract metrics data
+      const labels = [];
+      const datasets = [];
+
+      // Process metrics data
+      if (metrics.train) {
+        // For simple metrics object
+        const trainData = [];
+        const validationData = [];
+
+        Object.entries(metrics.train).forEach(([key, value]) => {
+          if (typeof value === 'number') {
+            labels.push(key);
+            trainData.push(value);
+
+            if (metrics.test && metrics.test[key]) {
+              validationData.push(metrics.test[key]);
+            } else {
+              validationData.push(null);
+            }
+          }
+        });
+
+        datasets.push({
+          label: 'Training',
+          data: trainData,
+          backgroundColor: 'rgba(54, 162, 235, 0.2)',
+          borderColor: 'rgba(54, 162, 235, 1)',
+          borderWidth: 1
+        });
+
+        if (validationData.some(v => v !== null)) {
+          datasets.push({
+            label: 'Validation',
+            data: validationData,
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            borderColor: 'rgba(255, 99, 132, 1)',
+            borderWidth: 1
+          });
+        }
+      }
+
+      // Create or update chart
+      if (!metricsChart) {
+        const ctx = document.getElementById('metrics-chart').getContext('2d');
+        ensureChartJsLoaded().then(() => {
+          metricsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: datasets
+            },
+            options: {
+              responsive: true,
+              scales: {
+                y: {
+                  beginAtZero: true
+                }
+              }
+            }
+          });
+        }).catch(error => {
+          console.error('Error creating chart:', error);
+        });
+      } else {
+        metricsChart.data.labels = labels;
+        metricsChart.data.datasets = datasets;
+        metricsChart.update();
+      }
+    }
+
+    // Function to create model architecture visualization
+    function createModelArchitecture(data) {
+      const architectureContainer = document.getElementById('model-architecture');
+
+      // Determine model type from components
+      let modelType = 'Unknown';
+      if (data.components) {
+        if (data.components.direction_model) modelType = 'Direction Model';
+        else if (data.components.magnitude_model) modelType = 'Magnitude Model';
+        else if (data.components.uncertainty_model) modelType = 'Uncertainty Model';
+        else if (data.components.position_sizing) modelType = 'Position Sizing Model';
+      }
+
+      // Create a simple visualization based on model type
+      let html = '';
+
+      if (modelType === 'Direction Model') {
+        html = createDirectionModelVisualization();
+      } else if (modelType === 'Magnitude Model') {
+        html = createMagnitudeModelVisualization();
+      } else if (modelType === 'Uncertainty Model') {
+        html = createUncertaintyModelVisualization();
+      } else if (modelType === 'Position Sizing Model') {
+        html = createPositionSizingVisualization();
+      } else {
+        html = createStrategyVisualization();
+      }
+
+      architectureContainer.innerHTML = html;
+    }
+
+    // Helper functions to create different model visualizations
+    function createDirectionModelVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Features</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Feature Processing</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Direction Prediction</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output (Up/Down)</div>
+        </div>
+      `;
+    }
+
+    function createMagnitudeModelVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Features</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Feature Processing</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Magnitude Estimation</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output (Price Change %)</div>
+        </div>
+      `;
+    }
+
+    function createUncertaintyModelVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Features</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Feature Processing</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Uncertainty Estimation</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output (Confidence Level)</div>
+        </div>
+      `;
+    }
+
+    function createPositionSizingVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Direction</div>
+          <div class="layer-box">Magnitude</div>
+          <div class="layer-box">Uncertainty</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Risk Assessment</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Position Size Calculation</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output (Position Size)</div>
+        </div>
+      `;
+    }
+
+    function createStrategyVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Market Data</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Direction Model</div>
+          <div class="layer-box">Magnitude Model</div>
+          <div class="layer-box">Uncertainty Model</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Position Sizing</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Trading Signals</div>
+        </div>
+      `;
+    }
+
+    // Function to highlight the current layer in the architecture visualization
+    function highlightCurrentLayer(layerIndex) {
+      const layers = document.querySelectorAll('.layer-box');
+      if (layers.length === 0) return;
+
+      // Remove active class from all layers
+      layers.forEach(layer => layer.classList.remove('active'));
+
+      // Add active class to current layer (cycle through layers)
+      const currentLayer = layers[layerIndex % layers.length];
+      if (currentLayer) {
+        currentLayer.classList.add('active');
+      }
+    }
+
+    // Function to add a log entry
+    function addLogEntry(message) {
+      const logContainer = document.getElementById('training-log');
+      const timestamp = formatTimestamp(new Date());
+
+      const logEntry = document.createElement('div');
+      logEntry.className = 'log-entry';
+      logEntry.innerHTML = `
+        <span class="timestamp">${timestamp}</span>
+        <span class="message">${message}</span>
+      `;
+
+      logContainer.appendChild(logEntry);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    // Function to format timestamp
+    function formatTimestamp(date) {
+      return date.toTimeString().split(' ')[0];
+    }
+
+    // Function to finalize the training visualization
+    function finalizeTrainingVisualization(data) {
+      // Mark all phases as completed
+      if (data.status === 'COMPLETED') {
+        document.querySelectorAll('.phase').forEach(phase => {
+          phase.classList.add('completed');
+          phase.classList.remove('active');
+        });
+
+        // Add completion log entry with detailed metrics
+        if (data.metrics && data.metrics.test) {
+            const accuracy = data.metrics.test.accuracy || 'N/A';
+            const precision = data.metrics.test.precision || 'N/A';
+            const recall = data.metrics.test.recall || 'N/A';
+            addLogEntry(`Training completed successfully! Metrics: Accuracy=${accuracy}, Precision=${precision}, Recall=${recall}`);
+        } else {
+            addLogEntry(`Training completed successfully! Final accuracy: ${data.metrics?.test?.accuracy || 'N/A'}`);
+        }
+      } else if (data.status === 'FAILED') {
+        // Add error log entry with more details
+        addLogEntry(`Training failed: ${data.error}`);
+
+        // Display a more prominent error message in the metrics area
+        const metricsDiv = document.getElementById('job-metrics');
+
+        // Check for specific data-related errors
+        let errorMessage = data.error || 'Unknown error occurred';
+        let errorDetails = '';
+
+        if (errorMessage.includes('No training data available') || 
+            errorMessage.includes('insufficient') || 
+            errorMessage.includes('dataset')) {
+            // Data-related error
+            errorDetails = `
+                <p>This appears to be a data-related issue. Possible solutions:</p>
+                <ul>
+                    <li>Increase the training period to collect more data</li>
+                    <li>Select a different symbol or timeframe with more available data</li>
+                    <li>Check that the market data collection service is running properly</li>
+                </ul>
+            `;
+        }
+
+        metricsDiv.innerHTML = `
+            <div class="alert alert-danger">
+                <h5><i class="fas fa-exclamation-triangle"></i> Training Failed</h5>
+                <p>${errorMessage}</p>
+                ${errorDetails}
+            </div>
+        `;
+
+        // Also update the model architecture to show an error state
+        document.getElementById('model-architecture').innerHTML = `
+            <div class="text-center text-danger">
+                <i class="fas fa-exclamation-circle fa-3x mb-3"></i>
+                <p>Model training failed due to errors</p>
+            </div>
+        `;
+      } else if (data.status === 'STOPPED') {
+        // Add stopped log entry
+        addLogEntry('Training was manually stopped');
+
+        // Display a message in the metrics area
+        const metricsDiv = document.getElementById('job-metrics');
+        metricsDiv.innerHTML = `
+            <div class="alert alert-warning">
+                <h5><i class="fas fa-hand-paper"></i> Training Stopped</h5>
+                <p>The training process was manually stopped by the user.</p>
+            </div>
+        `;
+      }
+    }
+</script>
+{% endblock %}

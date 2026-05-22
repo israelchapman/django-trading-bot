@@ -1,0 +1,46 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}{{ action }} Trading Bot{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>{{ action }} Trading Bot</h1>
+        
+        <div class="mb-3">
+            <a href="{% url 'bot_manager:bot_list' %}" class="btn btn-secondary">Back to List</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="settings" class="form-label">Trading Settings</label>
+                        <select name="settings" id="settings" class="form-select" required>
+                            {% for setting in settings %}
+                            <option value="{{ setting.pk }}" {% if bot and bot.settings.id == setting.id %}selected{% endif %}>
+                                {{ setting.symbol }} / {{ setting.interval }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    {% if bot %}
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if bot.is_active %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">Active</label>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <button type="submit" class="btn btn-primary">{{ action }} Bot</button>
+                        <a href="{% url 'bot_manager:bot_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

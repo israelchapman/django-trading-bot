@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Feature Importance: {{ model.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Feature Importance: {{ model.name }}</h1>
+        <div>
+            <a href="{% url 'ml_strategy:model_detail' model.model_id %}" class="btn btn-secondary">Back to Model Details</a>
+            <a href="{% url 'ml_strategy:model_monitoring_dashboard' %}" class="btn btn-outline-secondary">Dashboard</a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Feature Importance Visualization</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <div id="featureImportanceChartContainer" class="chart-container">
+                            <p>Loading feature importance chart...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Feature Importance Table</h5>
+                </div>
+                <div class="card-body">
+                    {% if feature_importance %}
+                    <div class="table-responsive">
+                        <table class="table table-striped" id="featureImportanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Feature</th>
+                                    <th>Importance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for feature, importance in feature_importance %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ feature }}</td>
+                                    <td>{{ importance|floatformat:6 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center">No feature importance data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p>No feature importance data available for this model.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Feature Correlation</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">This section shows the correlation between the most important features.</p>
+                    <div class="alert alert-info">
+                        <p class="mb-0">Feature correlation data is not available in this demo. In a production environment, this would show a correlation matrix of the most important features.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Feature Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">This section shows the distribution of the most important features.</p>
+                    <div class="alert alert-info">
+                        <p class="mb-0">Feature distribution data is not available in this demo. In a production environment, this would show histograms of the most important features.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Feature Importance Interpretation</h5>
+                </div>
+                <div class="card-body">
+                    <p>Feature importance values indicate how much each feature contributes to the model's predictions. Higher values indicate more important features.</p>
+                    
+                    <h6 class="mt-4">Interpretation Guidelines:</h6>
+                    <ul>
+                        <li><strong>High Importance Features:</strong> These features have the most significant impact on the model's predictions. Focus on these for model understanding and potential feature engineering.</li>
+                        <li><strong>Low Importance Features:</strong> These features have minimal impact on the model's predictions. Consider removing them to simplify the model.</li>
+                        <li><strong>Correlated Features:</strong> If two features are highly correlated and both have high importance, consider keeping only one to reduce redundancy.</li>
+                    </ul>
+                    
+                    <div class="alert alert-warning mt-4">
+                        <h6 class="alert-heading">Note:</h6>
+                        <p class="mb-0">Feature importance values are model-specific and may vary between different model types. They should be interpreted in the context of the specific model and domain.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load feature importance chart
+    document.addEventListener('DOMContentLoaded', function() {
+        fetch('{% url "ml_strategy:generate_feature_importance_chart" model.model_id %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    document.getElementById('featureImportanceChartContainer').innerHTML = 
+                        '<div class="alert alert-warning">Error loading feature importance chart: ' + data.error + '</div>';
+                } else {
+                    document.getElementById('featureImportanceChartContainer').innerHTML = 
+                        '<img src="data:image/png;base64,' + data.chart_data + '" class="img-fluid" alt="Feature Importance Chart">';
+                }
+            })
+            .catch(error => {
+                document.getElementById('featureImportanceChartContainer').innerHTML = 
+                    '<div class="alert alert-danger">Failed to load feature importance chart</div>';
+                console.error('Error:', error);
+            });
+    });
+</script>
+{% endblock %}

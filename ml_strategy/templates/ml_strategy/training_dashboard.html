@@ -1,0 +1,1183 @@
+{% extends "base.html" %}
+
+{% block title %}Training Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+  .training-timeline {
+    position: relative;
+    height: 60px;
+    margin: 20px 0;
+  }
+
+  .timeline-track {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    height: 4px;
+    background-color: #e9ecef;
+    margin: 30px 0;
+  }
+
+  .timeline-track::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background-color: #0d6efd;
+    width: 0;
+    transition: width 0.3s ease;
+  }
+
+  .phase {
+    position: relative;
+    text-align: center;
+    flex: 1;
+  }
+
+  .phase-indicator {
+    width: 16px;
+    height: 16px;
+    background-color: #e9ecef;
+    border-radius: 50%;
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    transition: background-color 0.3s ease;
+  }
+
+  .phase-label {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .phase.active .phase-indicator {
+    background-color: #0d6efd;
+  }
+
+  .phase.completed .phase-indicator {
+    background-color: #198754;
+  }
+
+  .current-activity {
+    display: flex;
+    align-items: center;
+  }
+
+  .activity-icon {
+    font-size: 2rem;
+    margin-right: 20px;
+    color: #0d6efd;
+  }
+
+  .activity-details {
+    flex: 1;
+  }
+
+  .training-log {
+    height: 200px;
+    overflow-y: auto;
+    font-family: monospace;
+    background-color: #f8f9fa;
+    padding: 10px;
+    border-radius: 4px;
+  }
+
+  .log-entry {
+    margin-bottom: 5px;
+  }
+
+  .timestamp {
+    color: #6c757d;
+    margin-right: 10px;
+  }
+
+  .model-visualization {
+    height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .layer {
+    display: flex;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+
+  .layer-box {
+    background-color: #e9ecef;
+    border-radius: 4px;
+    padding: 5px 10px;
+    margin: 0 5px;
+    font-size: 0.8rem;
+    transition: background-color 0.3s ease;
+  }
+
+  .layer-box.active {
+    background-color: #0d6efd;
+    color: white;
+  }
+
+  .layer-connection {
+    width: 20px;
+    height: 2px;
+    background-color: #adb5bd;
+  }
+
+  .job-card {
+    cursor: pointer;
+  }
+
+  .job-card .card:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    transition: box-shadow 0.3s ease-in-out;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Model Training Dashboard</h1>
+        <div>
+            <a href="{% url 'ml_strategy:model_monitoring_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+            <a href="{% url 'ml_strategy:strategy_training' %}" class="btn btn-success">Train Complete Strategy</a>
+            <a href="{% url 'ml_strategy:model_training_interface' %}" class="btn btn-primary">Create Single Model</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Start New Training Job</h5>
+                </div>
+                <div class="card-body">
+                    <form id="training-form" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="model_name" class="form-label">Model Name</label>
+                            <input type="text" class="form-control" id="model_name" name="model_name" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="model_type" class="form-label">Model Type</label>
+                            <select class="form-select" id="model_type" name="model_type" required>
+                                <option value="" selected disabled>Select a model type</option>
+                                {% for model_type in model_types %}
+                                <option value="{{ model_type.id }}">{{ model_type.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="symbol" class="form-label">Symbol</label>
+                            <select class="form-select" id="symbol" name="symbol" required>
+                                <option value="" selected disabled>Select a symbol</option>
+                                {% for symbol in symbols %}
+                                <option value="{{ symbol }}">{{ symbol }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="timeframe" class="form-label">Timeframe</label>
+                            <select class="form-select" id="timeframe" name="timeframe" required>
+                                <option value="" selected disabled>Select a timeframe</option>
+                                {% for timeframe in timeframes %}
+                                <option value="{{ timeframe.id }}">{{ timeframe.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="config" class="form-label">Advanced Configuration (Optional)</label>
+                            <textarea class="form-control" id="config" name="config" rows="1" placeholder="Enter JSON configuration"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary">Start Training</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Active Training Jobs</h5>
+                </div>
+                <div class="card-body">
+                    <div id="active-jobs-container">
+                        {% for job in recent_jobs %}
+                            {% if job.status == 'RUNNING' or job.status == 'PENDING' %}
+                                <div class="job-card mb-3" data-job-id="{{ job.job_id }}">
+                                    <div class="card">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0">{{ job.model.name|default:"Unnamed Model" }}</h6>
+                                            <span class="badge bg-primary">{{ job.status }}</span>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="mb-2">
+                                                <div class="d-flex justify-content-between mb-1">
+                                                    <span>Progress:</span>
+                                                    <span class="job-progress-text">{{ job.progress }}%</span>
+                                                </div>
+                                                <div class="progress">
+                                                    <div class="progress-bar" role="progressbar" aria-valuenow="{{ job.progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                </div>
+                                                <script>
+                                                    document.currentScript.previousElementSibling.querySelector('.progress-bar').style.width = '{{ job.progress }}%';
+                                                </script>
+                                            </div>
+                                            <p class="job-stage mb-1"><strong>Stage:</strong> <span>{{ job.current_stage|default:"Initializing" }}</span></p>
+                                            <p class="job-started mb-1"><strong>Started:</strong> <span>{{ job.started_at|date:"Y-m-d H:i:s"|default:"Not started" }}</span></p>
+                                            <div class="d-flex justify-content-end">
+                                                <button class="btn btn-sm btn-info view-details-btn" data-job-id="{{ job.job_id }}">View Details</button>
+                                                <button class="btn btn-sm btn-danger stop-job-btn ms-2" data-job-id="{{ job.job_id }}">Stop</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% empty %}
+                            <div class="alert alert-info">No active training jobs</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Completed Training Jobs</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Model Name</th>
+                                    <th>Status</th>
+                                    <th>Started</th>
+                                    <th>Completed</th>
+                                    <th>Duration</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for job in recent_jobs %}
+                                    {% if job.status == 'COMPLETED' or job.status == 'FAILED' or job.status == 'STOPPED' %}
+                                        <tr>
+                                            <td>{{ job.model.name|default:"Unnamed Model" }}</td>
+                                            <td>
+                                                {% if job.status == 'COMPLETED' %}
+                                                    <span class="badge bg-success">{{ job.status }}</span>
+                                                {% elif job.status == 'FAILED' %}
+                                                    <span class="badge bg-danger">{{ job.status }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning">{{ job.status }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ job.started_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
+                                            <td>{{ job.completed_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
+                                            <td>
+                                                {% if job.started_at and job.completed_at %}
+                                                    {{ job.completed_at|timeuntil:job.started_at }}
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if job.status == 'COMPLETED' and job.model %}
+                                                    <a href="{% url 'ml_strategy:model_detail' model_id=job.model.id %}" class="btn btn-sm btn-primary">View Model</a>
+                                                {% elif job.status == 'FAILED' %}
+                                                    <button class="btn btn-sm btn-info view-error-btn" data-job-id="{{ job.job_id }}" data-error="{{ job.error }}" data-traceback="{{ job.traceback }}">View Error</button>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center">No completed training jobs</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Training Progress Visualization Modal -->
+<div class="modal fade" id="trainingProgressModal" tabindex="-1" aria-labelledby="trainingProgressModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="trainingProgressModalLabel">Training Progress</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Training Phases Timeline -->
+        <div class="training-timeline mb-4">
+          <div class="timeline-track">
+            <div class="phase" data-phase="data-preparation">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Data Preparation</div>
+            </div>
+            <div class="phase" data-phase="model-building">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Model Building</div>
+            </div>
+            <div class="phase" data-phase="training">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Training</div>
+            </div>
+            <div class="phase" data-phase="validation">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Validation</div>
+            </div>
+            <div class="phase" data-phase="saving">
+              <div class="phase-indicator"></div>
+              <div class="phase-label">Saving Model</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Activity -->
+        <div class="card mb-4">
+          <div class="card-header">
+            <h6 class="mb-0">Current Activity</h6>
+          </div>
+          <div class="card-body">
+            <div class="current-activity">
+              <div class="activity-icon">
+                <i class="fas fa-cogs"></i>
+              </div>
+              <div class="activity-details">
+                <h5 id="current-stage">Initializing...</h5>
+                <div class="progress mb-2">
+                  <div id="activity-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                </div>
+                <p id="activity-description">Preparing to start training process</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Training Metrics -->
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h6 class="mb-0">Training Metrics</h6>
+              </div>
+              <div class="card-body">
+                <canvas id="metrics-chart" height="200"></canvas>
+                <div id="no-metrics-message" class="text-center py-4">
+                  <p class="text-muted">Metrics will appear here once training begins</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card mb-4">
+              <div class="card-header">
+                <h6 class="mb-0">Model Architecture</h6>
+              </div>
+              <div class="card-body">
+                <div id="model-architecture" class="model-visualization">
+                  <!-- Model architecture visualization will be rendered here -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Training Log -->
+        <div class="card">
+          <div class="card-header">
+            <h6 class="mb-0">Training Log</h6>
+          </div>
+          <div class="card-body">
+            <div id="training-log" class="training-log">
+              <div class="log-entry">
+                <span class="timestamp">00:00:00</span>
+                <span class="message">Training process initialized</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Error Modal -->
+<div class="modal fade" id="errorModal" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="errorModalLabel">Training Error</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Error Message:</h6>
+                <div class="alert alert-danger" id="error-message"></div>
+                <h6>Traceback:</h6>
+                <pre id="error-traceback" class="bg-light p-3" style="max-height: 300px; overflow-y: auto;"></pre>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Function to ensure Chart.js is loaded before using it
+    function ensureChartJsLoaded() {
+      return new Promise((resolve) => {
+        if (typeof Chart !== 'undefined') {
+          resolve();
+        } else {
+          // Check again in 100ms
+          setTimeout(() => ensureChartJsLoaded().then(resolve), 100);
+        }
+      });
+    }
+    
+    // Initialize Chart.js for metrics visualization
+    let metricsChart = null;
+
+    // Function to show the training progress modal
+    function showTrainingProgress(jobId, modelName) {
+      // Set the modal title
+      document.getElementById('trainingProgressModalLabel').textContent = `Training Progress: ${modelName}`;
+
+      // Reset the visualization
+      resetTrainingVisualization();
+
+      // Show the modal
+      const modal = new bootstrap.Modal(document.getElementById('trainingProgressModal'));
+      modal.show();
+
+      // Start polling for detailed progress updates
+      startDetailedProgressPolling(jobId);
+    }
+
+    // Function to reset the training visualization
+    function resetTrainingVisualization() {
+      // Reset timeline
+      document.querySelectorAll('.phase').forEach(phase => {
+        phase.classList.remove('active', 'completed');
+      });
+      document.querySelector('.timeline-track').style.width = '0%';
+
+      // Reset current activity
+      document.getElementById('current-stage').textContent = 'Initializing...';
+      document.getElementById('activity-progress-bar').style.width = '0%';
+      document.getElementById('activity-description').textContent = 'Preparing to start training process';
+
+      // Reset metrics chart
+      if (metricsChart) {
+        metricsChart.destroy();
+        metricsChart = null;
+      }
+      document.getElementById('no-metrics-message').style.display = 'block';
+
+      // Reset model architecture
+      document.getElementById('model-architecture').innerHTML = '<p class="text-center text-muted">Model architecture will appear here</p>';
+
+      // Reset training log
+      document.getElementById('training-log').innerHTML = `
+        <div class="log-entry">
+          <span class="timestamp">${formatTimestamp(new Date())}</span>
+          <span class="message">Training process initialized</span>
+        </div>
+      `;
+    }
+
+    // Function to start polling for detailed progress updates
+    function startDetailedProgressPolling(jobId) {
+      const pollInterval = setInterval(function() {
+        fetch(`{% url "ml_strategy:training_status" job_id="JOB_ID" %}`.replace('JOB_ID', jobId))
+          .then(response => response.json())
+          .then(data => {
+            updateTrainingVisualization(data);
+
+            // If job is completed, failed, or stopped, stop polling
+            if (['COMPLETED', 'FAILED', 'STOPPED'].includes(data.status)) {
+              clearInterval(pollInterval);
+              finalizeTrainingVisualization(data);
+            }
+          })
+          .catch(error => {
+            console.error('Error polling detailed progress:', error);
+            addLogEntry(`Error: ${error.message}`);
+          });
+      }, 1000); // Poll every second for smoother updates
+    }
+
+    // Function to update the training visualization based on progress data
+    function updateTrainingVisualization(data) {
+      // Update timeline based on current stage
+      updateTimeline(data.current_stage, data.progress);
+
+      // Update current activity
+      document.getElementById('current-stage').textContent = data.current_stage || 'Processing...';
+      document.getElementById('activity-progress-bar').style.width = `${data.progress}%`;
+
+      // Add description based on stage
+      const descriptions = {
+        'Initializing training': 'Setting up the training environment and parameters',
+        'Splitting data': 'Dividing data into training and validation sets',
+        'Preparing data': 'Preprocessing and transforming input features',
+        'Training model': 'Optimizing model parameters with training data',
+        'Evaluating model': 'Assessing model performance on validation data',
+        'Saving model': 'Persisting the trained model to disk'
+      };
+      document.getElementById('activity-description').textContent = 
+        descriptions[data.current_stage] || 'Processing current stage';
+
+      // Update metrics chart if metrics are available
+      if (data.metrics && Object.keys(data.metrics).length > 0) {
+        updateMetricsChart(data.metrics);
+      }
+
+      // Add log entry
+      addLogEntry(`${data.current_stage} - Progress: ${data.progress}%`);
+
+      // Update model architecture visualization based on stage
+      if (data.current_stage === 'Training model' && !document.querySelector('.layer')) {
+        // Only create architecture visualization once
+        createModelArchitecture(data);
+      }
+
+      // Highlight current layer in architecture if training
+      if (data.current_stage === 'Training model') {
+        highlightCurrentLayer(Math.floor(data.progress / 20)); // Simple way to cycle through layers
+      }
+    }
+
+    // Function to update the timeline based on current stage
+    function updateTimeline(stage, progress) {
+      const phases = {
+        'Initializing training': 'data-preparation',
+        'Splitting data': 'data-preparation',
+        'Preparing data': 'data-preparation',
+        'Training model': 'training',
+        'Evaluating model': 'validation',
+        'Saving model': 'saving'
+      };
+
+      const currentPhase = phases[stage] || 'data-preparation';
+      const phaseOrder = ['data-preparation', 'model-building', 'training', 'validation', 'saving'];
+      const currentPhaseIndex = phaseOrder.indexOf(currentPhase);
+
+      // Mark completed and active phases
+      document.querySelectorAll('.phase').forEach((phase, index) => {
+        const phaseId = phase.getAttribute('data-phase');
+        const phaseIndex = phaseOrder.indexOf(phaseId);
+
+        if (phaseIndex < currentPhaseIndex) {
+          phase.classList.add('completed');
+          phase.classList.remove('active');
+        } else if (phaseIndex === currentPhaseIndex) {
+          phase.classList.add('active');
+          phase.classList.remove('completed');
+        } else {
+          phase.classList.remove('active', 'completed');
+        }
+      });
+
+      // Update progress track
+      const progressPercentage = (currentPhaseIndex / (phaseOrder.length - 1)) * 100;
+      document.querySelector('.timeline-track').style.width = `${progressPercentage}%`;
+    }
+
+    // Function to update the metrics chart
+    function updateMetricsChart(metrics) {
+      document.getElementById('no-metrics-message').style.display = 'none';
+
+      // Extract metrics data
+      const labels = [];
+      const datasets = [];
+
+      // Process metrics data
+      if (metrics.train) {
+        // For simple metrics object
+        const trainData = [];
+        const validationData = [];
+
+        Object.entries(metrics.train).forEach(([key, value]) => {
+          if (typeof value === 'number') {
+            labels.push(key);
+            trainData.push(value);
+
+            if (metrics.test && metrics.test[key]) {
+              validationData.push(metrics.test[key]);
+            } else {
+              validationData.push(null);
+            }
+          }
+        });
+
+        datasets.push({
+          label: 'Training',
+          data: trainData,
+          backgroundColor: 'rgba(54, 162, 235, 0.2)',
+          borderColor: 'rgba(54, 162, 235, 1)',
+          borderWidth: 1
+        });
+
+        if (validationData.some(v => v !== null)) {
+          datasets.push({
+            label: 'Validation',
+            data: validationData,
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            borderColor: 'rgba(255, 99, 132, 1)',
+            borderWidth: 1
+          });
+        }
+      }
+
+      // Create or update chart
+      if (!metricsChart) {
+        const ctx = document.getElementById('metrics-chart').getContext('2d');
+        // Ensure Chart.js is loaded before creating the chart
+        ensureChartJsLoaded().then(() => {
+          metricsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: datasets
+            },
+            options: {
+              responsive: true,
+              scales: {
+                y: {
+                  beginAtZero: true
+                }
+              }
+            }
+          });
+        }).catch(error => {
+          console.error('Error creating chart:', error);
+        });
+      } else {
+        metricsChart.data.labels = labels;
+        metricsChart.data.datasets = datasets;
+        metricsChart.update();
+      }
+    }
+
+    // Function to create model architecture visualization
+    function createModelArchitecture(data) {
+      const architectureContainer = document.getElementById('model-architecture');
+      const modelType = data.model?.model_type || 'Unknown';
+
+      // Create a simple visualization based on model type
+      let html = '';
+
+      if (modelType === 'RandomForestClassifier') {
+        html = createRandomForestVisualization();
+      } else if (modelType === 'GradientBoostingClassifier') {
+        html = createGradientBoostingVisualization();
+      } else if (modelType === 'LSTM' || modelType === 'TransformerModel') {
+        html = createNeuralNetworkVisualization();
+      } else if (modelType === 'Ensemble') {
+        html = createEnsembleVisualization();
+      } else {
+        html = createGenericModelVisualization(modelType);
+      }
+
+      architectureContainer.innerHTML = html;
+    }
+
+    // Helper functions to create different model visualizations
+    function createRandomForestVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Features</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Decision Tree 1</div>
+          <div class="layer-box">Decision Tree 2</div>
+          <div class="layer-box">Decision Tree 3</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Voting/Aggregation</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output</div>
+        </div>
+      `;
+    }
+
+    function createGradientBoostingVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Features</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Weak Learner 1</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Weak Learner 2</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Weak Learner 3</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output</div>
+        </div>
+      `;
+    }
+
+    function createNeuralNetworkVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Layer</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Hidden Layer 1</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Hidden Layer 2</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output Layer</div>
+        </div>
+      `;
+    }
+
+    function createEnsembleVisualization() {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Features</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Model 1</div>
+          <div class="layer-box">Model 2</div>
+          <div class="layer-box">Model 3</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Ensemble Aggregation</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output</div>
+        </div>
+      `;
+    }
+
+    function createGenericModelVisualization(modelType) {
+      return `
+        <div class="layer">
+          <div class="layer-box">Input Features</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">${modelType} Processing</div>
+        </div>
+        <div class="layer">
+          <div class="layer-box">Output</div>
+        </div>
+      `;
+    }
+
+    // Function to highlight the current layer in the architecture visualization
+    function highlightCurrentLayer(layerIndex) {
+      const layers = document.querySelectorAll('.layer-box');
+      if (layers.length === 0) return;
+
+      // Remove active class from all layers
+      layers.forEach(layer => layer.classList.remove('active'));
+
+      // Add active class to current layer (cycle through layers)
+      const currentLayer = layers[layerIndex % layers.length];
+      if (currentLayer) {
+        currentLayer.classList.add('active');
+      }
+    }
+
+    // Function to add a log entry
+    function addLogEntry(message) {
+      const logContainer = document.getElementById('training-log');
+      const timestamp = formatTimestamp(new Date());
+
+      const logEntry = document.createElement('div');
+      logEntry.className = 'log-entry';
+      logEntry.innerHTML = `
+        <span class="timestamp">${timestamp}</span>
+        <span class="message">${message}</span>
+      `;
+
+      logContainer.appendChild(logEntry);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    // Function to format timestamp
+    function formatTimestamp(date) {
+      return date.toTimeString().split(' ')[0];
+    }
+
+    // Function to finalize the training visualization
+    function finalizeTrainingVisualization(data) {
+      // Mark all phases as completed
+      if (data.status === 'COMPLETED') {
+        document.querySelectorAll('.phase').forEach(phase => {
+          phase.classList.add('completed');
+          phase.classList.remove('active');
+        });
+
+        // Add completion log entry
+        addLogEntry(`Training completed successfully! Final accuracy: ${data.metrics?.test?.accuracy || 'N/A'}`);
+      } else if (data.status === 'FAILED') {
+        // Add error log entry
+        addLogEntry(`Training failed: ${data.error}`);
+      } else if (data.status === 'STOPPED') {
+        // Add stopped log entry
+        addLogEntry('Training was manually stopped');
+      }
+    }
+
+    // Modify the existing job card click handler to show the visualization
+    document.addEventListener('click', function(e) {
+      // Find the closest job card if clicked on or within a job card
+      const jobCard = e.target.closest('.job-card');
+      if (jobCard && !e.target.classList.contains('stop-job-btn')) {
+        const jobId = jobCard.getAttribute('data-job-id');
+        const modelName = jobCard.querySelector('h6').textContent;
+        showTrainingProgress(jobId, modelName);
+      }
+    });
+
+    // Form submission for starting a new training job
+    document.getElementById('training-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const formData = {
+            model_name: document.getElementById('model_name').value,
+            model_type: document.getElementById('model_type').value,
+            symbol: document.getElementById('symbol').value,
+            timeframe: document.getElementById('timeframe').value
+        };
+
+        // Add config if provided
+        const configText = document.getElementById('config').value;
+        if (configText.trim()) {
+            try {
+                formData.config = JSON.parse(configText);
+            } catch (error) {
+                alert('Invalid JSON configuration: ' + error.message);
+                return;
+            }
+        }
+
+        // Send request to start training
+        fetch('{% url "ml_strategy:start_training" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('Training job started successfully!');
+                // Add the new job to the active jobs list
+                addNewJob(data.job_id, formData.model_name);
+                // Reset the form
+                document.getElementById('training-form').reset();
+            } else {
+                alert('Error starting training job: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error starting training job: ' + error.message);
+        });
+    });
+
+    // Function to add a new job to the active jobs list
+    function addNewJob(jobId, modelName) {
+        const jobsContainer = document.getElementById('active-jobs-container');
+
+        // Check if there's a "No active training jobs" message
+        const noJobsMessage = jobsContainer.querySelector('.alert-info');
+        if (noJobsMessage) {
+            noJobsMessage.remove();
+        }
+
+        // Create new job card using DOM manipulation
+        const jobCard = document.createElement('div');
+        jobCard.className = 'job-card mb-3';
+        jobCard.setAttribute('data-job-id', jobId);
+
+        // Create card div
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        // Create card header
+        const cardHeader = document.createElement('div');
+        cardHeader.className = 'card-header d-flex justify-content-between align-items-center';
+
+        const cardTitle = document.createElement('h6');
+        cardTitle.className = 'mb-0';
+        cardTitle.textContent = modelName || 'Unnamed Model';
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'badge bg-primary';
+        statusBadge.textContent = 'PENDING';
+
+        cardHeader.appendChild(cardTitle);
+        cardHeader.appendChild(statusBadge);
+
+        // Create card body
+        const cardBody = document.createElement('div');
+        cardBody.className = 'card-body';
+
+        // Progress section
+        const progressSection = document.createElement('div');
+        progressSection.className = 'mb-2';
+
+        const progressHeader = document.createElement('div');
+        progressHeader.className = 'd-flex justify-content-between mb-1';
+
+        const progressLabel = document.createElement('span');
+        progressLabel.textContent = 'Progress:';
+
+        const progressText = document.createElement('span');
+        progressText.className = 'job-progress-text';
+        progressText.textContent = '0%';
+
+        progressHeader.appendChild(progressLabel);
+        progressHeader.appendChild(progressText);
+
+        const progressBar = document.createElement('div');
+        progressBar.className = 'progress';
+
+        const progressBarInner = document.createElement('div');
+        progressBarInner.className = 'progress-bar';
+        progressBarInner.setAttribute('role', 'progressbar');
+        progressBarInner.setAttribute('aria-valuenow', '0');
+        progressBarInner.setAttribute('aria-valuemin', '0');
+        progressBarInner.setAttribute('aria-valuemax', '100');
+        progressBarInner.style.width = '0%';
+
+        progressBar.appendChild(progressBarInner);
+
+        progressSection.appendChild(progressHeader);
+        progressSection.appendChild(progressBar);
+
+        // Stage info
+        const stageInfo = document.createElement('p');
+        stageInfo.className = 'job-stage mb-1';
+
+        const stageLabel = document.createElement('strong');
+        stageLabel.textContent = 'Stage:';
+
+        const stageText = document.createElement('span');
+        stageText.textContent = ' Initializing';
+
+        stageInfo.appendChild(stageLabel);
+        stageInfo.appendChild(stageText);
+
+        // Started info
+        const startedInfo = document.createElement('p');
+        startedInfo.className = 'job-started mb-1';
+
+        const startedLabel = document.createElement('strong');
+        startedLabel.textContent = 'Started:';
+
+        const startedText = document.createElement('span');
+        startedText.textContent = ' Just now';
+
+        startedInfo.appendChild(startedLabel);
+        startedInfo.appendChild(startedText);
+
+        // Stop button
+        const buttonContainer = document.createElement('div');
+        buttonContainer.className = 'd-flex justify-content-end';
+
+        const stopButton = document.createElement('button');
+        stopButton.className = 'btn btn-sm btn-danger stop-job-btn';
+        stopButton.setAttribute('data-job-id', jobId);
+        stopButton.textContent = 'Stop';
+
+        buttonContainer.appendChild(stopButton);
+
+        // Assemble card body
+        cardBody.appendChild(progressSection);
+        cardBody.appendChild(stageInfo);
+        cardBody.appendChild(startedInfo);
+        cardBody.appendChild(buttonContainer);
+
+        // Assemble card
+        card.appendChild(cardHeader);
+        card.appendChild(cardBody);
+
+        // Add card to job card
+        jobCard.appendChild(card);
+
+        // Add job card to container
+        jobsContainer.prepend(jobCard);
+
+        // Start polling for updates
+        startJobPolling(jobId);
+    }
+
+    // Function to start polling for job updates
+    function startJobPolling(jobId) {
+        const pollInterval = setInterval(function() {
+            fetch('{% url "ml_strategy:training_status" job_id="JOB_ID" %}'.replace('JOB_ID', jobId))
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    updateJobCard(jobId, data);
+
+                    // If job is completed, failed, or stopped, stop polling and move to completed jobs
+                    if (['COMPLETED', 'FAILED', 'STOPPED'].includes(data.status)) {
+                        clearInterval(pollInterval);
+                        setTimeout(function() {
+                            window.location.reload();
+                        }, 2000);
+                    }
+                })
+                .catch(function(error) {
+                    console.error('Error polling job status:', error);
+                });
+        }, 2000); // Poll every 2 seconds
+
+        // Store the interval ID for cleanup
+        jobPollingIntervals[jobId] = pollInterval;
+    }
+
+    // Function to update a job card with new data
+    function updateJobCard(jobId, data) {
+        const jobCard = document.querySelector('.job-card[data-job-id="' + jobId + '"]');
+        if (!jobCard) return;
+
+        // Update status badge
+        const statusBadge = jobCard.querySelector('.badge');
+        statusBadge.textContent = data.status;
+
+        // Update progress
+        const progressBar = jobCard.querySelector('.progress-bar');
+        const progressText = jobCard.querySelector('.job-progress-text');
+        progressBar.style.width = data.progress + '%';
+        progressBar.setAttribute('aria-valuenow', data.progress);
+        progressText.textContent = data.progress + '%';
+
+        // Update stage
+        const stageText = jobCard.querySelector('.job-stage span');
+        stageText.textContent = data.current_stage || 'Initializing';
+
+        // Update started time
+        if (data.started_at) {
+            const startedText = jobCard.querySelector('.job-started span');
+            startedText.textContent = new Date(data.started_at).toLocaleString();
+        }
+    }
+
+    // Handle stop job button clicks
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('stop-job-btn')) {
+            const jobId = e.target.getAttribute('data-job-id');
+            if (confirm('Are you sure you want to stop this training job?')) {
+                stopTrainingJob(jobId);
+            }
+        }
+
+        if (e.target.classList.contains('view-error-btn')) {
+            const error = e.target.getAttribute('data-error');
+            const traceback = e.target.getAttribute('data-traceback');
+
+            document.getElementById('error-message').textContent = error;
+            document.getElementById('error-traceback').textContent = traceback;
+
+            const errorModal = new bootstrap.Modal(document.getElementById('errorModal'));
+            errorModal.show();
+        }
+    });
+
+    // Function to stop a training job
+    function stopTrainingJob(jobId) {
+        fetch('{% url "ml_strategy:stop_training" job_id="JOB_ID" %}'.replace('JOB_ID', jobId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.status === 'success') {
+                alert('Training job stopped successfully!');
+                // Update the job card
+                const jobCard = document.querySelector('.job-card[data-job-id="' + jobId + '"]');
+                if (jobCard) {
+                    const statusBadge = jobCard.querySelector('.badge');
+                    statusBadge.textContent = 'STOPPING';
+                    statusBadge.className = 'badge bg-warning';
+                }
+            } else {
+                alert('Error stopping training job: ' + data.message);
+            }
+        })
+        .catch(function(error) {
+            console.error('Error:', error);
+            alert('Error stopping training job: ' + error.message);
+        });
+    }
+
+    // Helper function to get CSRF token from cookies
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Store job polling intervals for cleanup
+    var jobPollingIntervals = {};
+
+    // Start polling for all active jobs
+    document.querySelectorAll('.job-card').forEach(function(jobCard) {
+        const jobId = jobCard.getAttribute('data-job-id');
+        startJobPolling(jobId);
+    });
+
+    // Cleanup polling intervals when leaving the page
+    window.addEventListener('beforeunload', function() {
+        Object.values(jobPollingIntervals).forEach(function(interval) {
+            clearInterval(interval);
+        });
+    });
+</script>
+{% endblock %}

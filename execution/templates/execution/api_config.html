@@ -1,0 +1,59 @@
+{% extends 'execution/base.html' %}
+
+{% block title %}Binance API Configuration{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h3>Binance API Configuration</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="{{ form.api_key.id_for_label }}" class="form-label">API Key</label>
+                        {{ form.api_key }}
+                        {% if form.api_key.errors %}
+                            <div class="text-danger">{{ form.api_key.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="{{ form.api_secret.id_for_label }}" class="form-label">API Secret</label>
+                        {{ form.api_secret }}
+                        {% if form.api_secret.errors %}
+                            <div class="text-danger">{{ form.api_secret.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3 form-check">
+                        {{ form.testnet }}
+                        <label class="form-check-label" for="{{ form.testnet.id_for_label }}">
+                            Use Testnet (for testing only)
+                        </label>
+                        {% if form.testnet.errors %}
+                            <div class="text-danger">{{ form.testnet.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Configuration</button>
+                </form>
+            </div>
+            <div class="card-footer">
+                <div class="alert alert-info">
+                    <h5>API-Based Trading</h5>
+                    <p>Configure your Binance API credentials to enable direct API-based trading. This allows the bot to execute trades directly through the Binance API instead of using the click-based method.</p>
+                    <p>To get your API keys:</p>
+                    <ol>
+                        <li>Log in to your Binance account</li>
+                        <li>Go to API Management</li>
+                        <li>Create a new API key</li>
+                        <li>Enable trading permissions</li>
+                        <li>Copy the API key and secret</li>
+                    </ol>
+                    <p><strong>Important:</strong> Keep your API secret secure and never share it with anyone.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

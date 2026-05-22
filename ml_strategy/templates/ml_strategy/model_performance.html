@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Model Performance: {{ model.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Model Performance: {{ model.name }}</h1>
+        <div>
+            <a href="{% url 'ml_strategy:model_detail' model.model_id %}" class="btn btn-secondary">Back to Model Details</a>
+            <a href="{% url 'ml_strategy:model_monitoring_dashboard' %}" class="btn btn-outline-secondary">Dashboard</a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Performance Metrics</h5>
+                </div>
+                <div class="card-body">
+                    {% if metrics %}
+                    <div class="row">
+                        {% for metric_name, metric_value in metrics.items %}
+                        <div class="col-md-3 mb-4">
+                            <div class="card h-100">
+                                <div class="card-body text-center">
+                                    <h5 class="card-title">{{ metric_name|title }}</h5>
+                                    <p class="card-text display-4">
+                                        {% if metric_value|floatformat:4 %}
+                                        {{ metric_value|floatformat:4 }}
+                                        {% else %}
+                                        {{ metric_value }}
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p>No performance metrics available for this model.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Confusion Matrix</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <div id="confusionMatrixContainer" class="chart-container">
+                            <p>Loading confusion matrix...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">ROC Curve</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center">
+                        <div id="rocCurveContainer" class="chart-container">
+                            <p>Loading ROC curve...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Performance Over Time</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">This chart shows how the model's performance has changed over time.</p>
+                    <div class="alert alert-info">
+                        <p class="mb-0">Performance history data is not available in this demo. In a production environment, this would show metrics tracked over time.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Prediction Analysis</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">This section provides an analysis of the model's predictions.</p>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Prediction Bias</td>
+                                    <td>{{ metrics.bias|default:"N/A"|floatformat:4 }}</td>
+                                    <td>Difference between average predicted value and average actual value</td>
+                                </tr>
+                                <tr>
+                                    <td>Calibration Error</td>
+                                    <td>{{ metrics.calibration_error|default:"N/A"|floatformat:4 }}</td>
+                                    <td>Measure of how well predicted probabilities match actual outcomes</td>
+                                </tr>
+                                <tr>
+                                    <td>Prediction Variance</td>
+                                    <td>{{ metrics.variance|default:"N/A"|floatformat:4 }}</td>
+                                    <td>Variance of model predictions</td>
+                                </tr>
+                                <tr>
+                                    <td>False Positive Rate</td>
+                                    <td>{{ metrics.fpr|default:"N/A"|floatformat:4 }}</td>
+                                    <td>Rate of false positive predictions</td>
+                                </tr>
+                                <tr>
+                                    <td>False Negative Rate</td>
+                                    <td>{{ metrics.fnr|default:"N/A"|floatformat:4 }}</td>
+                                    <td>Rate of false negative predictions</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load performance charts
+    document.addEventListener('DOMContentLoaded', function() {
+        // Load confusion matrix
+        fetch('{% url "ml_strategy:generate_performance_chart" model.model_id "confusion_matrix" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    document.getElementById('confusionMatrixContainer').innerHTML = 
+                        '<div class="alert alert-warning">Error loading confusion matrix: ' + data.error + '</div>';
+                } else {
+                    document.getElementById('confusionMatrixContainer').innerHTML = 
+                        '<img src="data:image/png;base64,' + data.chart_data + '" class="img-fluid" alt="Confusion Matrix">';
+                }
+            })
+            .catch(error => {
+                document.getElementById('confusionMatrixContainer').innerHTML = 
+                    '<div class="alert alert-danger">Failed to load confusion matrix</div>';
+                console.error('Error:', error);
+            });
+            
+        // Load ROC curve
+        fetch('{% url "ml_strategy:generate_performance_chart" model.model_id "roc_curve" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    document.getElementById('rocCurveContainer').innerHTML = 
+                        '<div class="alert alert-warning">Error loading ROC curve: ' + data.error + '</div>';
+                } else {
+                    document.getElementById('rocCurveContainer').innerHTML = 
+                        '<img src="data:image/png;base64,' + data.chart_data + '" class="img-fluid" alt="ROC Curve">';
+                }
+            })
+            .catch(error => {
+                document.getElementById('rocCurveContainer').innerHTML = 
+                    '<div class="alert alert-danger">Failed to load ROC curve</div>';
+                console.error('Error:', error);
+            });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Monitoring Sessions{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Monitoring Sessions</h1>
+
+
+        <div class="card">
+            <div class="card-body">
+                {% if sessions %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Bot</th>
+                                <th>Symbol</th>
+                                <th>Interval</th>
+                                <th>Status</th>
+                                <th>Started</th>
+                                <th>Ended</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for session in sessions %}
+                            <tr>
+                                <td>{{ session.id }}</td>
+                                <td>{{ session.bot }}</td>
+                                <td>{{ session.settings.symbol }}</td>
+                                <td>{{ session.settings.interval }}</td>
+                                <td>
+                                    {% if session.is_active %}
+                                        {% if session.is_paused %}
+                                        <span class="badge bg-warning">Paused</span>
+                                        {% else %}
+                                        <span class="badge bg-success">Active</span>
+                                        {% endif %}
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ session.started_at|date:"Y-m-d H:i" }}</td>
+                                <td>{{ session.ended_at|date:"Y-m-d H:i" }}</td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a href="{% url 'bot_manager:session_detail' session.id %}" class="btn btn-sm btn-info">View</a>
+                                        <a href="{% url 'bot_manager:session_update' session.id %}" class="btn btn-sm btn-warning">Edit</a>
+                                        <a href="{% url 'bot_manager:session_delete' session.id %}" class="btn btn-sm btn-danger">Delete</a>
+
+                                        {% if session.is_active %}
+                                            {% if session.is_paused %}
+                                            <a href="{% url 'bot_manager:resume_monitoring' session.id %}" class="btn btn-sm btn-success">Resume</a>
+                                            {% else %}
+                                            <a href="{% url 'bot_manager:pause_monitoring' session.id %}" class="btn btn-sm btn-warning">Pause</a>
+                                            {% endif %}
+                                            <a href="{% url 'bot_manager:stop_monitoring' session.id %}" class="btn btn-sm btn-danger">Stop</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p>No monitoring sessions found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Market Data{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Market Data</h1>
+
+        {% if market_data_list %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Interval</th>
+                        <th>Current Price</th>
+                        <th>Market Condition</th>
+                        <th>Trade Type</th>
+                        <th>Updated At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in market_data_list %}
+                        <tr>
+                            <td>{{ data.symbol }}</td>
+                            <td>{{ data.interval }}</td>
+                            <td>{{ data.current_price }}</td>
+                            <td>{{ data.market_condition }}</td>
+                            <td>{{ data.trade_type }}</td>
+                            <td>{{ data.updated_at }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty-message">No market data available.</p>
+        {% endif %}
+
+        <div class="actions">
+            <a href="{% url 'dashboard:index' %}">Back to Dashboard</a>
+            <a href="{% url 'market_data:market_data_history_list' %}">View Market Data History</a>
+            <a href="{% url 'bot_manager:market_data_list' %}">View Live Market Data</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

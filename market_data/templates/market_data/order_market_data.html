@@ -1,0 +1,117 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Order Market Data{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Order Market Data</h1>
+
+        {% if order_ticket %}
+        <div class="order-details">
+            <h2>Order Ticket #{{ order_ticket.id }}</h2>
+            <dl>
+                <dt>Symbol:</dt>
+                <dd>{{ order_ticket.symbol }}</dd>
+
+                <dt>Side:</dt>
+                <dd>
+                    <span class="badge {% if order_ticket.side == 'BUY' %}badge-success{% else %}badge-danger{% endif %}">
+                        {{ order_ticket.side }}
+                    </span>
+                </dd>
+
+                <dt>Order Type:</dt>
+                <dd>{{ order_ticket.order_type }}</dd>
+
+                <dt>Market Type:</dt>
+                <dd>{{ order_ticket.market_type }}</dd>
+
+                <dt>Quantity:</dt>
+                <dd>{{ order_ticket.quantity }}</dd>
+
+                <dt>Price:</dt>
+                <dd>{{ order_ticket.price|default:"N/A" }}</dd>
+
+                <dt>Status:</dt>
+                <dd>
+                    <span class="badge 
+                        {% if order_ticket.status == 'EXECUTED' %}badge-success
+                        {% elif order_ticket.status == 'PENDING' %}badge-warning
+                        {% elif order_ticket.status == 'SENT' %}badge-info
+                        {% elif order_ticket.status == 'FAILED' %}badge-danger
+                        {% else %}badge-secondary{% endif %}">
+                        {{ order_ticket.status }}
+                    </span>
+                </dd>
+
+                <dt>Created At:</dt>
+                <dd>{{ order_ticket.created_at }}</dd>
+
+                <dt>Executed At:</dt>
+                <dd>{{ order_ticket.executed_at|default:"N/A" }}</dd>
+            </dl>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> The associated order ticket has been deleted.
+        </div>
+        {% endif %}
+
+        <h2>Market Data at Order Creation</h2>
+
+        {% if market_data_history %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Interval</th>
+                        <th>Current Price</th>
+                        <th>MA 5</th>
+                        <th>MA 7</th>
+                        <th>MA 21</th>
+                        <th>MA 200</th>
+                        <th>Market Condition</th>
+                        <th>Trade Type</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in market_data_history %}
+                        <tr>
+                            <td>{{ data.symbol }}</td>
+                            <td>{{ data.interval }}</td>
+                            <td>{{ data.current_price }}</td>
+                            <td>{{ data.ma_5 }}</td>
+                            <td>{{ data.ma_7 }}</td>
+                            <td>{{ data.ma_21 }}</td>
+                            <td>{{ data.ma_200 }}</td>
+                            <td>
+                                <span class="badge 
+                                    {% if data.market_condition == 'Bullish' %}badge-success
+                                    {% elif data.market_condition == 'Bearish' %}badge-danger
+                                    {% else %}badge-warning{% endif %}">
+                                    {{ data.market_condition }}
+                                </span>
+                            </td>
+                            <td>{{ data.trade_type }}</td>
+                            <td>{{ data.created_at }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty-message">No market data history available for this order.</p>
+        {% endif %}
+
+        <div class="actions">
+            <a href="{% url 'market_data:market_data_history_list' %}">Back to Market Data History</a>
+            <a href="{% url 'bot_manager:market_data_list' %}">View Live Market Data</a>
+            {% if order_ticket %}
+            <a href="{% url 'order:order_ticket_detail' order_ticket.id %}">View Order Details</a>
+            {% endif %}
+            <a href="{% url 'dashboard:index' %}">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

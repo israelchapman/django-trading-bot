@@ -1,0 +1,144 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# =========================
+# Virtual Environments
+# =========================
+venv/
+env/
+ENV/
+.venv/
+.venv-py310-tf/
+.venv_py312/
+
+# =========================
+# Environment Variables
+# =========================
+.env
+.env.*
+*.env
+
+# =========================
+# Django
+# =========================
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# =========================
+# Logs
+# =========================
+logs/
+Logs/
+
+# =========================
+# IDE / Editor
+# =========================
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# =========================
+# OS Files
+# =========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =========================
+# Jupyter
+# =========================
+.ipynb_checkpoints/
+
+# =========================
+# Testing / Coverage
+# =========================
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+.cache/
+coverage/
+
+# =========================
+# Build / Distribution
+# =========================
+build/
+dist/
+*.egg-info/
+
+# =========================
+# TensorFlow / PyTorch
+# =========================
+*.h5
+*.hdf5
+*.pb
+*.pt
+*.pth
+*.ckpt
+
+# =========================
+# ML Artifacts
+# =========================
+ml_models/
+ml_datasets/
+data_quality_reports/
+
+# =========================
+# Large Data Files / Exports
+# =========================
+datasets/
+exports/
+*.parquet
+*.feather
+
+# =========================
+# Node
+# =========================
+node_modules/
+
+# =========================
+# Celery
+# =========================
+celerybeat-schedule*
+*.sqlite
+
+# =========================
+# Redis
+# =========================
+*.rdb
+
+# =========================
+# Kafka / Temp Files
+# =========================
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# =========================
+# SQLite Backups
+# =========================
+*.sqlite3
+*.sqlite3-journal
+
+# =========================
+# Windows Service / Binary Files
+# =========================
+*.exe
+*.dll
+*.pdb
+*.docx

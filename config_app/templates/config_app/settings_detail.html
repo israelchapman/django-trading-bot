@@ -1,0 +1,191 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Settings Details - {{ settings }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-gear"></i> Trading Settings
+            </h1>
+            <div>
+                <a href="{% url 'config_app:settings_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+                <a href="{% url 'config_app:settings_update' settings.id %}" class="btn btn-warning">
+                    <i class="bi bi-pencil"></i> Edit Settings
+                </a>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <ul class="nav nav-tabs mb-4" id="settingsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="market-tab" data-bs-toggle="tab" data-bs-target="#market" type="button" role="tab" aria-controls="market" aria-selected="true">
+                    <i class="bi bi-graph-up"></i> Market
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="trading-tab" data-bs-toggle="tab" data-bs-target="#trading" type="button" role="tab" aria-controls="trading" aria-selected="false">
+                    <i class="bi bi-currency-exchange"></i> Trading
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="risk-tab" data-bs-toggle="tab" data-bs-target="#risk" type="button" role="tab" aria-controls="risk" aria-selected="false">
+                    <i class="bi bi-shield"></i> Risk
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="advanced-tab" data-bs-toggle="tab" data-bs-target="#advanced" type="button" role="tab" aria-controls="advanced" aria-selected="false">
+                    <i class="bi bi-sliders"></i> Advanced
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="settingsTabsContent">
+            <!-- Market Settings Tab -->
+            <div class="tab-pane fade show active" id="market" role="tabpanel" aria-labelledby="market-tab">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">Market Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Symbol:</strong> {{ settings.symbol }}</p>
+                                <p><strong>Interval:</strong> {{ settings.get_interval_display }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Market Type:</strong> <span class="badge bg-info">{{ settings.get_market_type_display }}</span></p>
+                                <p><strong>Strategy:</strong> <span class="badge bg-primary">{{ settings.get_strategy_display }}</span></p>
+                            </div>
+                        </div>
+                        <div class="alert alert-info mt-3">
+                            <i class="bi bi-info-circle"></i> These settings determine which market and timeframe the bot will trade on.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trading Settings Tab -->
+            <div class="tab-pane fade" id="trading" role="tabpanel" aria-labelledby="trading-tab">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">Trading Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Amount:</strong> {{ settings.amount }}</p>
+                                <p><strong>Trade Type:</strong> {{ settings.get_trade_type_display }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Mode Type:</strong> {{ settings.get_mode_type_display }}</p>
+                                <p><strong>Fee Margin:</strong> {{ settings.fee_margin }}</p>
+                            </div>
+                        </div>
+                        <div class="alert alert-info mt-3">
+                            <i class="bi bi-info-circle"></i> These settings control how trades are executed and the amount of funds used.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Settings Tab -->
+            <div class="tab-pane fade" id="risk" role="tabpanel" aria-labelledby="risk-tab">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title mb-0">Risk Management Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Return Percentage:</strong> {{ settings.return_percentage }}%</p>
+                                <p><strong>Loss Risk Percentage:</strong> {{ settings.loss_risk_percentage }}%</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Profit Target:</strong> {{ settings.profit_target }}</p>
+                                <p><strong>Loss Target:</strong> {{ settings.loss_target }}</p>
+                            </div>
+                        </div>
+                        <div class="alert alert-warning mt-3">
+                            <i class="bi bi-exclamation-triangle"></i> These settings determine your risk management strategy. Adjust them carefully based on your risk tolerance.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Settings Tab -->
+            <div class="tab-pane fade" id="advanced" role="tabpanel" aria-labelledby="advanced-tab">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="card-title mb-0">Advanced Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Tolerance:</strong> {{ settings.get_tolerance_display }}</p>
+                            </div>
+                        </div>
+                        <div class="alert alert-info mt-3">
+                            <i class="bi bi-info-circle"></i> Advanced settings provide fine-tuning options for the trading algorithm.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timestamps Card -->
+        <div class="card mt-4">
+            <div class="card-header bg-dark text-white">
+                <h5 class="card-title mb-0">Timestamps</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Created:</strong> {{ settings.created_at }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Last Updated:</strong> {{ settings.updated_at }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions Card -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <a href="{% url 'config_app:settings_update' settings.id %}" class="btn btn-warning">
+                            <i class="bi bi-pencil"></i> Edit Settings
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'bot_manager:bot_create' %}" class="btn btn-success">
+                            <i class="bi bi-robot"></i> Create Bot with These Settings
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        {% if not settings.bots.exists %}
+                        <a href="{% url 'config_app:settings_delete' settings.id %}" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Delete Settings
+                        </a>
+                        {% else %}
+                        <button class="btn btn-danger" disabled title="Cannot delete settings used by bots">
+                            <i class="bi bi-trash"></i> Delete Settings
+                        </button>
+                        <small class="d-block text-muted mt-1">Delete all bots using these settings first</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Market Data History{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Market Data History</h1>
+
+        {% if market_data_history %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Symbol</th>
+                        <th>Interval</th>
+                        <th>Current Price</th>
+                        <th>Market Condition</th>
+                        <th>Trade Type</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in market_data_history %}
+                        <tr>
+                            <td>
+                                {% if data.order_ticket %}
+                                <a href="{% url 'order:order_ticket_detail' data.order_ticket.id %}">
+                                    {{ data.order_ticket.id }}
+                                </a>
+                                {% else %}
+                                N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ data.symbol }}</td>
+                            <td>{{ data.interval }}</td>
+                            <td>{{ data.current_price }}</td>
+                            <td>{{ data.market_condition }}</td>
+                            <td>{{ data.trade_type }}</td>
+                            <td>{{ data.created_at }}</td>
+                            <td>
+                                <a href="{% url 'market_data:market_data_history_detail' data.id %}">View Details</a>
+                                <form method="post" action="{% url 'market_data:delete_market_data_history' data.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this market data history entry?')">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty-message">No market data history available.</p>
+        {% endif %}
+
+        <div class="actions">
+            <a href="{% url 'dashboard:index' %}">Back to Dashboard</a>
+            <a href="{% url 'bot_manager:market_data_list' %}">View Live Market Data</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

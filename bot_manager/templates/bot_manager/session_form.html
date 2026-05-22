@@ -1,0 +1,57 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}{{ action }} Monitoring Session{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>{{ action }} Monitoring Session</h1>
+        
+        <div class="mb-3">
+            <a href="{% url 'bot_manager:session_list' %}" class="btn btn-secondary">Back to List</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if action == 'Create' %}
+                    <div class="mb-3">
+                        <label for="bot" class="form-label">Trading Bot</label>
+                        <select name="bot" id="bot" class="form-select" required>
+                            {% for bot in bots %}
+                            <option value="{{ bot.pk }}">
+                                {{ bot }} ({{ bot.settings.symbol }} / {{ bot.settings.interval }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% else %}
+                    <div class="mb-3">
+                        <p><strong>Bot:</strong> {{ session.bot }}</p>
+                        <p><strong>Symbol:</strong> {{ session.settings.symbol }}</p>
+                        <p><strong>Interval:</strong> {{ session.settings.interval }}</p>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if session.is_active %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">Active</label>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="is_paused" name="is_paused" {% if session.is_paused %}checked{% endif %}>
+                        <label class="form-check-label" for="is_paused">Paused</label>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <button type="submit" class="btn btn-primary">{{ action }} Session</button>
+                        <a href="{% url 'bot_manager:session_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

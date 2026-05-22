@@ -1,0 +1,83 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Order Tickets for {{ session }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-receipt"></i> Order Tickets for {{ session }}
+            </h1>
+            <div>
+                <a href="{% url 'bot_manager:session_detail' session.id %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Session
+                </a>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">Order Tickets</h5>
+            </div>
+            <div class="card-body">
+                {% if order_tickets %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Symbol</th>
+                                <th>Side</th>
+                                <th>Type</th>
+                                <th>Quantity</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in order_tickets %}
+                            <tr>
+                                <td>{{ ticket.id }}</td>
+                                <td>{{ ticket.symbol }}</td>
+                                <td>
+                                    <span class="badge {% if ticket.side == 'BUY' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ ticket.side }}
+                                    </span>
+                                </td>
+                                <td>{{ ticket.order_type }}</td>
+                                <td>{{ ticket.quantity }}</td>
+                                <td>{{ ticket.price|default:"-" }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if ticket.status == 'EXECUTED' %}bg-success
+                                        {% elif ticket.status == 'PENDING' %}bg-warning
+                                        {% elif ticket.status == 'SENT' %}bg-info
+                                        {% elif ticket.status == 'FAILED' %}bg-danger
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ ticket.status }}
+                                    </span>
+                                </td>
+                                <td>{{ ticket.created_at|date:"Y-m-d H:i:s" }}</td>
+                                <td>
+                                    <a href="{% url 'order:order_ticket_detail' ticket.id %}" class="btn btn-sm btn-info">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> No order tickets found for this session.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

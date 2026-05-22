@@ -1,0 +1,810 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Bot Details - {{ bot }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-robot"></i> {{ bot }}
+                {% if bot.is_active %}
+                <span class="badge bg-success">Active</span>
+                {% else %}
+                <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+            </h1>
+            <div>
+                <a href="{% url 'bot_manager:bot_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+                {% if not bot.is_active %}
+                <a href="{% url 'bot_manager:start_monitoring' bot.id %}" class="btn btn-success">
+                    <i class="bi bi-play-fill"></i> Start Monitoring
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <ul class="nav nav-tabs mb-4" id="botTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab" aria-controls="overview" aria-selected="true">
+                    <i class="bi bi-info-circle"></i> Overview
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings" type="button" role="tab" aria-controls="settings" aria-selected="false">
+                    <i class="bi bi-gear"></i> Settings
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="market-data-tab" data-bs-toggle="tab" data-bs-target="#market-data" type="button" role="tab" aria-controls="market-data" aria-selected="false">
+                    <i class="bi bi-graph-up"></i> Market Data
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions" type="button" role="tab" aria-controls="sessions" aria-selected="false">
+                    <i class="bi bi-display"></i> Sessions
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="trades-tab" data-bs-toggle="tab" data-bs-target="#trades" type="button" role="tab" aria-controls="trades" aria-selected="false">
+                    <i class="bi bi-currency-exchange"></i> Trades
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="order-tickets-tab" data-bs-toggle="tab" data-bs-target="#order-tickets" type="button" role="tab" aria-controls="order-tickets" aria-selected="false">
+                    <i class="bi bi-receipt"></i> Order Tickets
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="botTabsContent">
+            <!-- Overview Tab -->
+            <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="card-title mb-0">Bot Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <p><strong>ID:</strong> {{ bot.id }}</p>
+                                        <p><strong>Symbol:</strong> {{ bot.settings.symbol }}</p>
+                                        <p><strong>Interval:</strong> {{ bot.settings.interval }}</p>
+                                        <p><strong>Market Type:</strong> <span class="badge bg-info">{{ bot.settings.get_market_type_display }}</span></p>
+                                        <p><strong>Strategy:</strong> <span class="badge bg-primary">{{ bot.settings.get_strategy_display }}</span></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p>
+                                            <strong>Status:</strong>
+                                            {% if bot.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                            {% endif %}
+                                        </p>
+                                        <p><strong>Created:</strong> {{ bot.created_at }}</p>
+                                        <p><strong>Last Updated:</strong> {{ bot.updated_at }}</p>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end">
+                                    <a href="{% url 'bot_manager:bot_update' bot.id %}" class="btn btn-warning">
+                                        <i class="bi bi-pencil"></i> Edit Bot
+                                    </a>
+                                    <a href="{% url 'bot_manager:bot_delete' bot.id %}" class="btn btn-danger ms-2">
+                                        <i class="bi bi-trash"></i> Delete Bot
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="card-title mb-0">Current Market Data</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if market_data %}
+                                {% with data=market_data.first %}
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <h3 class="display-6">{{ data.current_price }}</h3>
+                                        <p class="lead">{{ data.symbol }} ({{ data.interval }})</p>
+                                    </div>
+                                    <div class="col-md-6 text-end">
+                                        <span class="badge {% if data.market_condition == 'Bullish' %}bg-success{% elif data.market_condition == 'Bearish' %}bg-danger{% else %}bg-warning{% endif %} p-2">
+                                            <i class="bi {% if data.market_condition == 'Bullish' %}bi-arrow-up-circle{% elif data.market_condition == 'Bearish' %}bi-arrow-down-circle{% else %}bi-exclamation-circle{% endif %}"></i>
+                                            {{ data.market_condition }}
+                                        </span>
+                                        <p class="text-muted mt-2">Updated: {{ data.updated_at|date:"Y-m-d H:i" }}</p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>MA-5:</strong> {{ data.ma_5 }} <small class="text-{% if data.ma_5_percentage > 0 %}success{% else %}danger{% endif %}">({{ data.ma_5_percentage }}%)</small></p>
+                                        <p><strong>MA-7:</strong> {{ data.ma_7 }} <small class="text-{% if data.ma_7_percentage > 0 %}success{% else %}danger{% endif %}">({{ data.ma_7_percentage }}%)</small></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>MA-21:</strong> {{ data.ma_21 }} <small class="text-{% if data.ma_21_percentage > 0 %}success{% else %}danger{% endif %}">({{ data.ma_21_percentage }}%)</small></p>
+                                        <p><strong>MA-200:</strong> {{ data.ma_200 }} <small class="text-{% if data.ma_200_percentage > 0 %}success{% else %}danger{% endif %}">({{ data.ma_200_percentage }}%)</small></p>
+                                    </div>
+                                </div>
+                                {% endwith %}
+                                {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle"></i> No market data available for this bot.
+                                </div>
+                                {% endif %}
+                                <div class="d-flex justify-content-end mt-3">
+                                    <a href="{% url 'bot_manager:market_data_list' %}" class="btn btn-info">
+                                        <i class="bi bi-graph-up"></i> View All Market Data
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Sessions Summary -->
+                <div class="card mb-3">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">Active Monitoring Sessions</h5>
+                    </div>
+                    <div class="card-body">
+                        {% with monitoring_sessions=bot.monitoring_sessions.all %}
+                        {% if monitoring_sessions %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Status</th>
+                                        <th>Started</th>
+                                        <th>Duration</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for session in monitoring_sessions %}
+                                    {% if session.is_active %}
+                                    <tr>
+                                        <td>{{ session.id }}</td>
+                                        <td>
+                                            {% if session.is_paused %}
+                                            <span class="badge bg-warning">Paused</span>
+                                            {% else %}
+                                            <span class="badge bg-success">Active</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ session.started_at|date:"Y-m-d H:i" }}</td>
+                                        <td>{{ session.started_at|timesince }}</td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a href="{% url 'bot_manager:session_detail' session.id %}" class="btn btn-sm btn-info">
+                                                    <i class="bi bi-eye"></i> View
+                                                </a>
+                                                {% if session.is_paused %}
+                                                <a href="{% url 'bot_manager:resume_monitoring' session.id %}" class="btn btn-sm btn-success">
+                                                    <i class="bi bi-play-fill"></i> Resume
+                                                </a>
+                                                {% else %}
+                                                <a href="{% url 'bot_manager:pause_monitoring' session.id %}" class="btn btn-sm btn-warning">
+                                                    <i class="bi bi-pause-fill"></i> Pause
+                                                </a>
+                                                {% endif %}
+                                                <a href="{% url 'bot_manager:stop_monitoring' session.id %}" class="btn btn-sm btn-danger">
+                                                    <i class="bi bi-stop-fill"></i> Stop
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> No active monitoring sessions for this bot.
+                            {% if not bot.is_active %}
+                            <a href="{% url 'bot_manager:start_monitoring' bot.id %}" class="btn btn-success btn-sm ms-3">
+                                <i class="bi bi-play-fill"></i> Start Monitoring
+                            </a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div class="tab-pane fade" id="settings" role="tabpanel" aria-labelledby="settings-tab">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="card-title mb-0">Bot Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="border-bottom pb-2 mb-3">Market Settings</h6>
+                                <p><strong>Symbol:</strong> {{ bot.settings.symbol }}</p>
+                                <p><strong>Interval:</strong> {{ bot.settings.get_interval_display }}</p>
+                                <p><strong>Market Type:</strong> <span class="badge bg-info">{{ bot.settings.get_market_type_display }}</span></p>
+                                <p><strong>Strategy:</strong> <span class="badge bg-primary">{{ bot.settings.get_strategy_display }}</span></p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="border-bottom pb-2 mb-3">Trade Settings</h6>
+                                <p><strong>Amount:</strong> {{ bot.settings.amount }}</p>
+                                <p><strong>Trade Type:</strong> {{ bot.settings.get_trade_type_display }}</p>
+                                <p><strong>Return Percentage:</strong> {{ bot.settings.return_percentage }}%</p>
+                                <p><strong>Loss Risk Percentage:</strong> {{ bot.settings.loss_risk_percentage }}%</p>
+                                <p><strong>Fee Margin:</strong> {{ bot.settings.fee_margin }}</p>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <h6 class="border-bottom pb-2 mb-3">Mode and Target Settings</h6>
+                                <p><strong>Mode Type:</strong> {{ bot.settings.get_mode_type_display }}</p>
+                                <p><strong>Profit Target:</strong> {{ bot.settings.profit_target }}</p>
+                                <p><strong>Loss Target:</strong> {{ bot.settings.loss_target }}</p>
+                                <p><strong>Tolerance:</strong> {{ bot.settings.get_tolerance_display }}</p>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3">
+                            <a href="{% url 'config_app:settings_detail' bot.settings.id %}" class="btn btn-info">
+                                <i class="bi bi-eye"></i> View Full Settings
+                            </a>
+                            <a href="{% url 'config_app:settings_update' bot.settings.id %}" class="btn btn-warning ms-2">
+                                <i class="bi bi-pencil"></i> Edit Settings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market Data Tab -->
+            <div class="tab-pane fade" id="market-data" role="tabpanel" aria-labelledby="market-data-tab">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">Market Data</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if market_data %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Interval</th>
+                                        <th>Price</th>
+                                        <th>MA-5</th>
+                                        <th>MA-21</th>
+                                        <th>MA-200</th>
+                                        <th>Condition</th>
+                                        <th>Updated</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for data in market_data %}
+                                    <tr>
+                                        <td>{{ data.symbol }}</td>
+                                        <td>{{ data.interval }}</td>
+                                        <td>{{ data.current_price }}</td>
+                                        <td>{{ data.ma_5 }}</td>
+                                        <td>{{ data.ma_21 }}</td>
+                                        <td>{{ data.ma_200 }}</td>
+                                        <td>
+                                            <span class="badge {% if data.market_condition == 'Bullish' %}bg-success{% elif data.market_condition == 'Bearish' %}bg-danger{% else %}bg-warning{% endif %}">
+                                                {{ data.market_condition }}
+                                            </span>
+                                        </td>
+                                        <td>{{ data.updated_at|date:"Y-m-d H:i" }}</td>
+                                        <td>
+                                            <a href="{% url 'bot_manager:market_data_detail' data.symbol data.interval %}" class="btn btn-sm btn-info">
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="card mt-4">
+                            <div class="card-header">
+                                <h6 class="mb-0">Market Data JSON</h6>
+                            </div>
+                            <div class="card-body">
+                                <pre class="bg-light p-3 rounded">{{ bot.market_data_json|pprint }}</pre>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> No market data available for this bot.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sessions Tab -->
+            <div class="tab-pane fade" id="sessions" role="tabpanel" aria-labelledby="sessions-tab">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">Monitoring Sessions</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if bot.monitoring_sessions.all %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Status</th>
+                                        <th>Started</th>
+                                        <th>Ended</th>
+                                        <th>Duration</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for session in bot.monitoring_sessions.all|dictsortreversed:"started_at" %}
+                                    <tr>
+                                        <td>{{ session.id }}</td>
+                                        <td>
+                                            {% if session.is_active %}
+                                                {% if session.is_paused %}
+                                                <span class="badge bg-warning">Paused</span>
+                                                {% else %}
+                                                <span class="badge bg-success">Active</span>
+                                                {% endif %}
+                                            {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ session.started_at|date:"Y-m-d H:i" }}</td>
+                                        <td>{{ session.ended_at|date:"Y-m-d H:i"|default:"-" }}</td>
+                                        <td>
+                                            {% if session.is_active %}
+                                            {{ session.started_at|timesince }}
+                                            {% elif session.ended_at %}
+                                            {{ session.started_at|timesince:session.ended_at }}
+                                            {% else %}
+                                            -
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group">
+                                                <a href="{% url 'bot_manager:session_detail' session.id %}" class="btn btn-sm btn-info">
+                                                    <i class="bi bi-eye"></i> View
+                                                </a>
+                                                {% if session.is_active %}
+                                                    {% if session.is_paused %}
+                                                    <a href="{% url 'bot_manager:resume_monitoring' session.id %}" class="btn btn-sm btn-success">
+                                                        <i class="bi bi-play-fill"></i> Resume
+                                                    </a>
+                                                    {% else %}
+                                                    <a href="{% url 'bot_manager:pause_monitoring' session.id %}" class="btn btn-sm btn-warning">
+                                                        <i class="bi bi-pause-fill"></i> Pause
+                                                    </a>
+                                                    {% endif %}
+                                                    <a href="{% url 'bot_manager:stop_monitoring' session.id %}" class="btn btn-sm btn-danger">
+                                                        <i class="bi bi-stop-fill"></i> Stop
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> No monitoring sessions found for this bot.
+                            {% if not bot.is_active %}
+                            <a href="{% url 'bot_manager:start_monitoring' bot.id %}" class="btn btn-success btn-sm ms-3">
+                                <i class="bi bi-play-fill"></i> Start Monitoring
+                            </a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trades Tab -->
+            <div class="tab-pane fade" id="trades" role="tabpanel" aria-labelledby="trades-tab">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title mb-0">Trade Activities</h5>
+                    </div>
+                    <div class="card-body">
+                        {% with trade_activities=bot.monitoring_sessions.all.first.order_tickets.all %}
+                        {% if trade_activities %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Side</th>
+                                        <th>Symbol</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for activity in trade_activities %}
+                                    <tr>
+                                        <td>{{ activity.id }}</td>
+                                        <td>
+                                            <span class="badge {% if activity.side == 'BUY' %}bg-success{% else %}bg-danger{% endif %}">
+                                                {{ activity.side }}
+                                            </span>
+                                        </td>
+                                        <td>{{ activity.symbol }}</td>
+                                        <td>{{ activity.price }}</td>
+                                        <td>{{ activity.quantity }}</td>
+                                        <td>
+                                            {% if activity.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ activity.created_at|date:"Y-m-d H:i:s" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> No trade activities found for this bot.
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+
+                        <div class="card mt-4">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="card-title mb-0">Performance Summary</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card bg-light mb-3">
+                                            <div class="card-body text-center">
+                                                <h5 class="card-title">Total Trades</h5>
+                                                <p class="display-6">{{ bot.monitoring_sessions.all.first.order_tickets.all|length|default:"0" }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card bg-light mb-3">
+                                            <div class="card-body text-center">
+                                                <h5 class="card-title">Profit/Loss</h5>
+                                                <p class="display-6">--</p>
+                                                <small class="text-muted">Coming soon</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert alert-info mt-3">
+                                    <i class="bi bi-info-circle"></i> Detailed performance metrics and trade analytics will be available in a future update.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Tickets Tab -->
+            <div class="tab-pane fade" id="order-tickets" role="tabpanel" aria-labelledby="order-tickets-tab">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">Order Tickets</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <a href="{% url 'order:bot_order_tickets' bot.id %}" class="btn btn-primary">
+                                <i class="bi bi-receipt"></i> View All Order Tickets
+                            </a>
+                        </div>
+
+                        {% with order_tickets=bot.monitoring_sessions.all.first.order_tickets.all|slice:":5" %}
+                        {% if order_tickets %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Session</th>
+                                        <th>Symbol</th>
+                                        <th>Side</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for ticket in order_tickets %}
+                                    <tr>
+                                        <td>{{ ticket.id }}</td>
+                                        <td>Session #{{ ticket.session.id }}</td>
+                                        <td>{{ ticket.symbol }}</td>
+                                        <td>
+                                            <span class="badge {% if ticket.side == 'BUY' %}bg-success{% else %}bg-danger{% endif %}">
+                                                {{ ticket.side }}
+                                            </span>
+                                        </td>
+                                        <td>{{ ticket.order_type }}</td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if ticket.status == 'EXECUTED' %}bg-success
+                                                {% elif ticket.status == 'PENDING' %}bg-warning
+                                                {% elif ticket.status == 'SENT' %}bg-info
+                                                {% elif ticket.status == 'FAILED' %}bg-danger
+                                                {% else %}bg-secondary{% endif %}">
+                                                {{ ticket.status }}
+                                            </span>
+                                        </td>
+                                        <td>{{ ticket.created_at|date:"Y-m-d H:i:s" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            <div class="text-end">
+                                <a href="{% url 'order:bot_order_tickets' bot.id %}" class="btn btn-sm btn-primary">
+                                    View All Order Tickets
+                                </a>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> No order tickets found for this bot.
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get bot information
+        const botId = "{{ bot.id }}";
+        const botSymbol = "{{ bot.settings.symbol }}";
+        const botInterval = "{{ bot.settings.interval }}";
+
+        // Function to update market data
+        function updateMarketData() {
+            fetch(`/bot_manager/api/market-data-symbol/${botSymbol}/${botInterval}/`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Update Current Market Data section in Overview tab
+                    updateCurrentMarketDataSection(data);
+
+                    // Update Market Data tab
+                    updateMarketDataTab(data);
+                })
+                .catch(error => {
+                    console.error('Error updating market data:', error);
+                });
+
+            // Schedule the next update
+            setTimeout(updateMarketData, 1000);
+        }
+
+        // Function to update the Current Market Data section
+        function updateCurrentMarketDataSection(data) {
+            const currentMarketDataSection = document.querySelector('.card-header.bg-info.text-white + .card-body');
+            if (!currentMarketDataSection) return;
+
+            // Check if there's market data
+            if (currentMarketDataSection.querySelector('.alert-warning')) {
+                // Replace the "No market data available" message with actual data
+                currentMarketDataSection.innerHTML = `
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h3 class="display-6">${data.current_price}</h3>
+                            <p class="lead">${data.symbol} (${data.interval})</p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <span class="badge ${data.market_condition === 'Bullish' ? 'bg-success' : 
+                                                data.market_condition === 'Bearish' ? 'bg-danger' : 
+                                                'bg-warning'} p-2">
+                                <i class="bi ${data.market_condition === 'Bullish' ? 'bi-arrow-up-circle' : 
+                                              data.market_condition === 'Bearish' ? 'bi-arrow-down-circle' : 
+                                              'bi-exclamation-circle'}"></i>
+                                ${data.market_condition}
+                            </span>
+                            <p class="text-muted mt-2">Updated: ${new Date(data.updated_at).toLocaleString()}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>MA-5:</strong> ${data.ma_5} <small class="text-${data.ma_5_percentage > 0 ? 'success' : 'danger'}">(${data.ma_5_percentage}%)</small></p>
+                            <p><strong>MA-7:</strong> ${data.ma_7} <small class="text-${data.ma_7_percentage > 0 ? 'success' : 'danger'}">(${data.ma_7_percentage}%)</small></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>MA-21:</strong> ${data.ma_21} <small class="text-${data.ma_21_percentage > 0 ? 'success' : 'danger'}">(${data.ma_21_percentage}%)</small></p>
+                            <p><strong>MA-200:</strong> ${data.ma_200} <small class="text-${data.ma_200_percentage > 0 ? 'success' : 'danger'}">(${data.ma_200_percentage}%)</small></p>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-3">
+                        <a href="/bot_manager/market-data/" class="btn btn-info">
+                            <i class="bi bi-graph-up"></i> View All Market Data
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            // Update existing data
+            const priceElement = currentMarketDataSection.querySelector('.display-6');
+            if (priceElement) {
+                priceElement.textContent = data.current_price;
+            }
+
+            const marketConditionBadge = currentMarketDataSection.querySelector('.badge');
+            if (marketConditionBadge) {
+                marketConditionBadge.className = `badge ${data.market_condition === 'Bullish' ? 'bg-success' : 
+                                                        data.market_condition === 'Bearish' ? 'bg-danger' : 
+                                                        'bg-warning'} p-2`;
+
+                const icon = marketConditionBadge.querySelector('.bi');
+                if (icon) {
+                    icon.className = `bi ${data.market_condition === 'Bullish' ? 'bi-arrow-up-circle' : 
+                                         data.market_condition === 'Bearish' ? 'bi-arrow-down-circle' : 
+                                         'bi-exclamation-circle'}`;
+                }
+
+                // Update the text content (remove the icon first)
+                const iconNode = marketConditionBadge.querySelector('.bi');
+                if (iconNode) {
+                    marketConditionBadge.removeChild(iconNode);
+                    marketConditionBadge.innerHTML = `<i class="${icon.className}"></i> ${data.market_condition}`;
+                } else {
+                    marketConditionBadge.textContent = data.market_condition;
+                }
+            }
+
+            const updatedAtElement = currentMarketDataSection.querySelector('.text-muted');
+            if (updatedAtElement) {
+                updatedAtElement.textContent = `Updated: ${new Date(data.updated_at).toLocaleString()}`;
+            }
+
+            // Update MA values and percentages
+            const maElements = currentMarketDataSection.querySelectorAll('p strong');
+            maElements.forEach(element => {
+                const parent = element.parentElement;
+                if (element.textContent === 'MA-5:') {
+                    parent.innerHTML = `<strong>MA-5:</strong> ${data.ma_5} <small class="text-${data.ma_5_percentage > 0 ? 'success' : 'danger'}">(${data.ma_5_percentage}%)</small>`;
+                } else if (element.textContent === 'MA-7:') {
+                    parent.innerHTML = `<strong>MA-7:</strong> ${data.ma_7} <small class="text-${data.ma_7_percentage > 0 ? 'success' : 'danger'}">(${data.ma_7_percentage}%)</small>`;
+                } else if (element.textContent === 'MA-21:') {
+                    parent.innerHTML = `<strong>MA-21:</strong> ${data.ma_21} <small class="text-${data.ma_21_percentage > 0 ? 'success' : 'danger'}">(${data.ma_21_percentage}%)</small>`;
+                } else if (element.textContent === 'MA-200:') {
+                    parent.innerHTML = `<strong>MA-200:</strong> ${data.ma_200} <small class="text-${data.ma_200_percentage > 0 ? 'success' : 'danger'}">(${data.ma_200_percentage}%)</small>`;
+                }
+            });
+        }
+
+        // Function to update the Market Data tab
+        function updateMarketDataTab(data) {
+            const marketDataTab = document.getElementById('market-data');
+            if (!marketDataTab) return;
+
+            const tableBody = marketDataTab.querySelector('tbody');
+            if (!tableBody) return;
+
+            // Check if there's market data
+            if (marketDataTab.querySelector('.alert-warning')) {
+                // Replace the "No market data available" message with a table
+                const cardBody = marketDataTab.querySelector('.card-body');
+                cardBody.innerHTML = `
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Interval</th>
+                                    <th>Price</th>
+                                    <th>MA-5</th>
+                                    <th>MA-21</th>
+                                    <th>MA-200</th>
+                                    <th>Condition</th>
+                                    <th>Updated</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>${data.symbol}</td>
+                                    <td>${data.interval}</td>
+                                    <td>${data.current_price}</td>
+                                    <td>${data.ma_5}</td>
+                                    <td>${data.ma_21}</td>
+                                    <td>${data.ma_200}</td>
+                                    <td>
+                                        <span class="badge ${data.market_condition === 'Bullish' ? 'bg-success' : 
+                                                            data.market_condition === 'Bearish' ? 'bg-danger' : 
+                                                            'bg-warning'}">
+                                            ${data.market_condition}
+                                        </span>
+                                    </td>
+                                    <td>${new Date(data.updated_at).toLocaleString()}</td>
+                                    <td>
+                                        <a href="/bot_manager/market-data/${data.symbol}/${data.interval}/" class="btn btn-sm btn-info">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">Market Data JSON</h6>
+                        </div>
+                        <div class="card-body">
+                            <pre class="bg-light p-3 rounded">${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Update existing row
+            const rows = tableBody.querySelectorAll('tr');
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length > 0 && cells[0].textContent.trim() === data.symbol && cells[1].textContent.trim() === data.interval) {
+                    cells[2].textContent = data.current_price;
+                    cells[3].textContent = data.ma_5;
+                    cells[4].textContent = data.ma_21;
+                    cells[5].textContent = data.ma_200;
+
+                    const badge = cells[6].querySelector('.badge');
+                    if (badge) {
+                        badge.className = `badge ${data.market_condition === 'Bullish' ? 'bg-success' : 
+                                                 data.market_condition === 'Bearish' ? 'bg-danger' : 
+                                                 'bg-warning'}`;
+                        badge.textContent = data.market_condition;
+                    }
+
+                    cells[7].textContent = new Date(data.updated_at).toLocaleString();
+                }
+            });
+
+            // Update JSON display
+            const jsonPre = marketDataTab.querySelector('pre');
+            if (jsonPre) {
+                jsonPre.textContent = JSON.stringify(data, null, 2);
+            }
+        }
+
+        // Start updating market data
+        updateMarketData();
+    });
+</script>
+{% endblock %}

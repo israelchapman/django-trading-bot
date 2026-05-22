@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Model Monitoring Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mt-4 mb-4">Model Monitoring Dashboard</h1>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Models Overview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Model ID</th>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th>Registered At</th>
+                                    <th>Status</th>
+                                    <th>Drift Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for model in models %}
+                                <tr>
+                                    <td>{{ model.model_id }}</td>
+                                    <td>{{ model.name }}</td>
+                                    <td>{{ model.type }}</td>
+                                    <td>{{ model.registered_at }}</td>
+                                    <td>
+                                        {% if model.is_active %}
+                                        <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if model.drift_status == 'severe' %}
+                                        <span class="badge bg-danger">Severe Drift</span>
+                                        {% elif model.drift_status == 'moderate' %}
+                                        <span class="badge bg-warning">Moderate Drift</span>
+                                        {% else %}
+                                        <span class="badge bg-success">No Drift</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'ml_strategy:model_detail' model.model_id %}" class="btn btn-sm btn-primary">Details</a>
+                                        <a href="{% url 'ml_strategy:model_performance' model.model_id %}" class="btn btn-sm btn-info">Performance</a>
+                                        <a href="{% url 'ml_strategy:feature_importance' model.model_id %}" class="btn btn-sm btn-secondary">Feature Importance</a>
+                                        {% if not model.is_active %}
+                                        <a href="{% url 'ml_strategy:activate_model' model.model_id %}" class="btn btn-sm btn-success">Activate</a>
+                                        {% else %}
+                                        <a href="{% url 'ml_strategy:deactivate_model' model.model_id %}" class="btn btn-sm btn-warning">Deactivate</a>
+                                        {% endif %}
+                                        <a href="{% url 'ml_strategy:retrain_model' model.model_id %}" class="btn btn-sm btn-danger">Retrain</a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center">No models found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Drift Detection Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card bg-success text-white mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">No Drift</h5>
+                                    <p class="card-text display-4">{{ no_drift_count }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-warning text-white mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">Moderate Drift</h5>
+                                    <p class="card-text display-4">{{ moderate_drift_count }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-danger text-white mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">Severe Drift</h5>
+                                    <p class="card-text display-4">{{ severe_drift_count }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Performance Metrics</h5>
+                </div>
+                <div class="card-body">
+                    <p>Performance metrics visualization is available on individual model pages.</p>
+                    <p>Click on the "Performance" button for any model to view detailed metrics.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Recent Drift Reports</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Model ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Drifted Features</th>
+                                    <th>Drift Percentage</th>
+                                    <th>Assessment</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in drift_reports %}
+                                <tr>
+                                    <td>{{ report.model_id }}</td>
+                                    <td>{{ report.timestamp }}</td>
+                                    <td>{{ report.drifted_features_count }}</td>
+                                    <td>{{ report.drifted_features_percentage|floatformat:1 }}%</td>
+                                    <td>{{ report.overall_assessment }}</td>
+                                    <td>
+                                        <a href="{% url 'ml_strategy:drift_report_detail' report.id %}" class="btn btn-sm btn-primary">View Details</a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No drift reports found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

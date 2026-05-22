@@ -1,0 +1,67 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Trading Bots{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1>Trading Bots</h1>
+        
+        <div class="mb-3">
+            <a href="{% url 'bot_manager:bot_create' %}" class="btn btn-primary">Create New Bot</a>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                {% if bots %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Symbol</th>
+                                <th>Interval</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Updated</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bot in bots %}
+                            <tr>
+                                <td>{{ bot.id }}</td>
+                                <td>{{ bot.settings.symbol }}</td>
+                                <td>{{ bot.settings.interval }}</td>
+                                <td>
+                                    {% if bot.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ bot.created_at|date:"Y-m-d H:i" }}</td>
+                                <td>{{ bot.updated_at|date:"Y-m-d H:i" }}</td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a href="{% url 'bot_manager:bot_detail' bot.id %}" class="btn btn-sm btn-info">View</a>
+                                        <a href="{% url 'bot_manager:bot_update' bot.id %}" class="btn btn-sm btn-warning">Edit</a>
+                                        <a href="{% url 'bot_manager:bot_delete' bot.id %}" class="btn btn-sm btn-danger">Delete</a>
+                                        {% if not bot.is_active %}
+                                        <a href="{% url 'bot_manager:start_monitoring' bot.id %}" class="btn btn-sm btn-success">Start Monitoring</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p>No trading bots found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

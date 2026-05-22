@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+{% load i18n %}
+{% load django_tables2 %}
+{% load humanize %}
+
+{% block title %}Model Details: {{ model.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Model Details: {{ model.name }}</h1>
+        <div>
+            <a href="{% url 'ml_strategy:model_monitoring_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+            <a href="{% url 'ml_strategy:model_performance' model.model_id %}" class="btn btn-info">View Performance</a>
+            <a href="{% url 'ml_strategy:feature_importance' model.model_id %}" class="btn btn-primary">Feature Importance</a>
+            {% if model.is_active %}
+            <a href="{% url 'ml_strategy:deactivate_model' model.model_id %}" class="btn btn-warning">Deactivate</a>
+            {% else %}
+            <a href="{% url 'ml_strategy:activate_model' model.model_id %}" class="btn btn-success">Activate</a>
+            {% endif %}
+            <a href="{% url 'ml_strategy:retrain_model' model.model_id %}" class="btn btn-danger">Retrain</a>
+            <a href="#" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModelModal">Delete</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Model Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <th>Model ID</th>
+                                <td>{{ model.model_id }}</td>
+                            </tr>
+                            <tr>
+                                <th>Name</th>
+                                <td>{{ model.name }}</td>
+                            </tr>
+                            <tr>
+                                <th>Type</th>
+                                <td>{{ model.type }}</td>
+                            </tr>
+                            <tr>
+                                <th>Registered At</th>
+                                <td>{{ model.registered_at }}</td>
+                            </tr>
+                            <tr>
+                                <th>Status</th>
+                                <td>
+                                    {% if model.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Drift Status</th>
+                                <td>
+                                    {% if model.drift_status == 'severe' %}
+                                    <span class="badge bg-danger">Severe Drift</span>
+                                    {% elif model.drift_status == 'moderate' %}
+                                    <span class="badge bg-warning">Moderate Drift</span>
+                                    {% else %}
+                                    <span class="badge bg-success">No Drift</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Performance Metrics</h5>
+                </div>
+                <div class="card-body">
+                    {% if model.metrics %}
+                    <table class="table">
+                        <tbody>
+                            {% for metric_name, metric_value in model.metrics.items %}
+                            <tr>
+                                <th>{{ metric_name|capfirst }}</th>
+                                <td>
+                                    {{ metric_value }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p>No performance metrics available for this model.</p>
+                    {% endif %}
+                    <a href="{% url 'ml_strategy:model_performance' model.model_id %}" class="btn btn-info">View Detailed Performance</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Model Configuration</h5>
+                </div>
+                <div class="card-body">
+                    {% if model.config %}
+                    <table class="table">
+                        <tbody>
+                            {% for config_name, config_value in model.config.items %}
+                            <tr>
+                                <th>{{ config_name|capfirst }}</th>
+                                <td>{{ config_value }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p>No configuration parameters available for this model.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Feature Importance</h5>
+                </div>
+                <div class="card-body">
+                    {% if model_object and model_object.get_feature_importance %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Feature</th>
+                                    <th>Importance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for feature, importance in model_object.get_feature_importance.items|dictsort:"-1"|slice:":10" %}
+                                <tr>
+                                    <td>{{ feature }}</td>
+                                    <td>{{ importance }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center">No feature importance data available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <a href="{% url 'ml_strategy:feature_importance' model.model_id %}" class="btn btn-primary">View All Features</a>
+                    {% else %}
+                    <p>No feature importance data available for this model.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Model Confirmation Modal -->
+<div class="modal fade" id="deleteModelModal" tabindex="-1" aria-labelledby="deleteModelModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModelModalLabel">Confirm Delete</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to delete the model <strong>{{ model.name }}</strong>?</p>
+        <p class="text-danger">This action cannot be undone. All model files and associated data will be permanently removed.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <a href="{% url 'ml_strategy:delete_model' model.model_id %}" class="btn btn-danger">Delete</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

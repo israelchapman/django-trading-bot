@@ -1,0 +1,406 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}{{ action }} Trading Settings{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-gear"></i> {{ action }} Trading Settings
+            </h1>
+            <div>
+                <a href="{% url 'config_app:settings_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">Settings Configuration</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <!-- Tab Navigation -->
+                    <ul class="nav nav-tabs mb-4" id="settingsTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="market-tab" data-bs-toggle="tab" data-bs-target="#market" type="button" role="tab" aria-controls="market" aria-selected="true">
+                                <i class="bi bi-graph-up"></i> Market
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="trading-tab" data-bs-toggle="tab" data-bs-target="#trading" type="button" role="tab" aria-controls="trading" aria-selected="false">
+                                <i class="bi bi-currency-exchange"></i> Trading
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="risk-tab" data-bs-toggle="tab" data-bs-target="#risk" type="button" role="tab" aria-controls="risk" aria-selected="false">
+                                <i class="bi bi-shield"></i> Risk
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="advanced-tab" data-bs-toggle="tab" data-bs-target="#advanced" type="button" role="tab" aria-controls="advanced" aria-selected="false">
+                                <i class="bi bi-sliders"></i> Advanced
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="settingsTabsContent">
+                        <!-- Market Settings Tab -->
+                        <div class="tab-pane fade show active" id="market" role="tabpanel" aria-labelledby="market-tab">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.symbol.id_for_label }}" class="form-label">Symbol</label>
+                                        {{ form.symbol }}
+                                        {% if form.symbol.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.symbol.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Trading pair symbol (e.g., BTCUSDT)</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.interval.id_for_label }}" class="form-label">Interval</label>
+                                        {{ form.interval }}
+                                        {% if form.interval.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.interval.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Time interval for market data</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.market_type.id_for_label }}" class="form-label">Market Type</label>
+                                        {{ form.market_type }}
+                                        {% if form.market_type.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.market_type.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Spot or futures market</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.strategy.id_for_label }}" class="form-label">Strategy</label>
+                                        {{ form.strategy }}
+                                        {% if form.strategy.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.strategy.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Trading strategy to use</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row ml-model-row" style="display: none;">
+                                <div class="col-md-12">
+                                    <div class="mb-3">
+                                        <label for="{{ form.ml_integration_approach.id_for_label }}" class="form-label">ML Integration Approach</label>
+                                        {{ form.ml_integration_approach }}
+                                        {% if form.ml_integration_approach.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.ml_integration_approach.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Approach for integrating ML models with trading decisions</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row ml-model-row single-model-row" style="display: none;">
+                                <div class="col-md-12">
+                                    <div class="mb-3">
+                                        <label for="{{ form.ml_model.id_for_label }}" class="form-label">ML Model</label>
+                                        {{ form.ml_model }}
+                                        {% if form.ml_model.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.ml_model.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">ML model to use for signal generation</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row ml-model-row multiple-models-row" style="display: none;">
+                                <div class="col-md-12">
+                                    <div class="mb-3">
+                                        <label for="{{ form.ml_models.id_for_label }}" class="form-label">ML Models</label>
+                                        {{ form.ml_models }}
+                                        {% if form.ml_models.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.ml_models.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">ML models to use for ensemble or hierarchical approaches</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Trading Settings Tab -->
+                        <div class="tab-pane fade" id="trading" role="tabpanel" aria-labelledby="trading-tab">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.amount.id_for_label }}" class="form-label">Amount</label>
+                                        {{ form.amount }}
+                                        {% if form.amount.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.amount.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Trading amount in quote currency</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.trade_type.id_for_label }}" class="form-label">Trade Type</label>
+                                        {{ form.trade_type }}
+                                        {% if form.trade_type.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.trade_type.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Market or limit order type</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.mode_type.id_for_label }}" class="form-label">Mode Type</label>
+                                        {{ form.mode_type }}
+                                        {% if form.mode_type.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.mode_type.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Configuration or run mode</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.fee_margin.id_for_label }}" class="form-label">Fee Margin</label>
+                                        {{ form.fee_margin }}
+                                        {% if form.fee_margin.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.fee_margin.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Additional margin for trading fees</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.limit_tolerance.id_for_label }}" class="form-label">Limit Tolerance</label>
+                                        {{ form.limit_tolerance }}
+                                        {% if form.limit_tolerance.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.limit_tolerance.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Percentage tolerance for limit orders (entry and take profit)</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.leverage.id_for_label }}" class="form-label">Leverage</label>
+                                        {{ form.leverage }}
+                                        {% if form.leverage.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.leverage.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Leverage for futures trading</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Risk Settings Tab -->
+                        <div class="tab-pane fade" id="risk" role="tabpanel" aria-labelledby="risk-tab">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.return_percentage.id_for_label }}" class="form-label">Return Percentage</label>
+                                        {{ form.return_percentage }}
+                                        {% if form.return_percentage.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.return_percentage.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Target return percentage for trades</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.loss_risk_percentage.id_for_label }}" class="form-label">Loss Risk Percentage</label>
+                                        {{ form.loss_risk_percentage }}
+                                        {% if form.loss_risk_percentage.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.loss_risk_percentage.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Maximum acceptable loss percentage</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.profit_target.id_for_label }}" class="form-label">Profit Target</label>
+                                        {{ form.profit_target }}
+                                        {% if form.profit_target.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.profit_target.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Target profit amount</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.loss_target.id_for_label }}" class="form-label">Loss Target</label>
+                                        {{ form.loss_target }}
+                                        {% if form.loss_target.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.loss_target.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Maximum acceptable loss amount</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Advanced Settings Tab -->
+                        <div class="tab-pane fade" id="advanced" role="tabpanel" aria-labelledby="advanced-tab">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.tolerance.id_for_label }}" class="form-label">Tolerance</label>
+                                        {{ form.tolerance }}
+                                        {% if form.tolerance.errors %}
+                                        <div class="invalid-feedback d-block">
+                                            {{ form.tolerance.errors }}
+                                        </div>
+                                        {% endif %}
+                                        <div class="form-text">Trading signal tolerance level</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt-3">
+                                <i class="bi bi-info-circle"></i> Additional advanced settings will be available in future updates.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'config_app:settings_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> {{ action }} Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Keep the active tab selected after form submission with errors
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if there are any form errors
+        const hasErrors = document.querySelectorAll('.invalid-feedback').length > 0;
+
+        if (hasErrors) {
+            // Find which tab has errors
+            const tabs = ['market', 'trading', 'risk', 'advanced'];
+            let activeTab = 'market'; // Default
+
+            for (const tab of tabs) {
+                const hasTabErrors = document.querySelector(`#${tab} .invalid-feedback`) !== null;
+                if (hasTabErrors) {
+                    activeTab = tab;
+                    break;
+                }
+            }
+
+            // Activate the tab with errors
+            const tabElement = document.querySelector(`#${activeTab}-tab`);
+            const tabContent = document.querySelector(`#${activeTab}`);
+
+            if (tabElement && tabContent) {
+                // Remove active class from all tabs
+                document.querySelectorAll('.nav-link').forEach(tab => {
+                    tab.classList.remove('active');
+                    tab.setAttribute('aria-selected', 'false');
+                });
+
+                document.querySelectorAll('.tab-pane').forEach(pane => {
+                    pane.classList.remove('show', 'active');
+                });
+
+                // Add active class to the tab with errors
+                tabElement.classList.add('active');
+                tabElement.setAttribute('aria-selected', 'true');
+                tabContent.classList.add('show', 'active');
+            }
+        }
+
+        // Show/hide ML model fields based on strategy and integration approach
+        const strategySelect = document.getElementById('{{ form.strategy.id_for_label }}');
+        const integrationSelect = document.getElementById('{{ form.ml_integration_approach.id_for_label }}');
+        const mlModelRow = document.querySelector('.ml-model-row');
+        const singleModelRow = document.querySelector('.single-model-row');
+        const multipleModelsRow = document.querySelector('.multiple-models-row');
+
+        // Function to toggle ML model fields based on integration approach
+        function toggleMlModelFields() {
+            // First check if ML strategy is selected
+            if (strategySelect.value === 'ml_model') {
+                mlModelRow.style.display = 'flex';
+
+                // Then check which integration approach is selected
+                if (integrationSelect.value === 'single' || integrationSelect.value === 'full') {
+                    singleModelRow.style.display = 'flex';
+                    multipleModelsRow.style.display = 'none';
+                } else if (integrationSelect.value === 'ensemble' || integrationSelect.value === 'hierarchical') {
+                    singleModelRow.style.display = 'none';
+                    multipleModelsRow.style.display = 'flex';
+                }
+            } else {
+                mlModelRow.style.display = 'none';
+                singleModelRow.style.display = 'none';
+                multipleModelsRow.style.display = 'none';
+            }
+        }
+
+        // Initial toggle based on current values
+        toggleMlModelFields();
+
+        // Add event listeners for changes
+        strategySelect.addEventListener('change', toggleMlModelFields);
+        integrationSelect.addEventListener('change', toggleMlModelFields);
+    });
+</script>
+{% endblock %}

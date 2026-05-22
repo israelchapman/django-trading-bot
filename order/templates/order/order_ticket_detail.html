@@ -1,0 +1,136 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Order Ticket #{{ order_ticket.id }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-receipt"></i> Order Ticket #{{ order_ticket.id }}
+                <span class="badge 
+                    {% if order_ticket.status == 'EXECUTED' %}bg-success
+                    {% elif order_ticket.status == 'PENDING' %}bg-warning
+                    {% elif order_ticket.status == 'SENT' %}bg-info
+                    {% elif order_ticket.status == 'FAILED' %}bg-danger
+                    {% else %}bg-secondary{% endif %}">
+                    {{ order_ticket.status }}
+                </span>
+            </h1>
+            <div>
+                <form method="post" action="{% url 'order:order_ticket_delete' order_ticket.id %}" class="d-inline delete-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger me-2" onclick="return confirm('Are you sure you want to delete this order ticket? This will also delete associated market data history.')">
+                        <i class="bi bi-trash"></i> Delete Order Ticket
+                    </button>
+                </form>
+                {% if order_ticket.session %}
+                <a href="{% url 'order:session_order_tickets' order_ticket.session.id %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Session Tickets
+                </a>
+                {% else %}
+                <a href="{% url 'order:order_ticket_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Order Tickets
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Basic Information Card -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">Basic Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>ID:</strong> {{ order_ticket.id }}</p>
+                                <p><strong>Symbol:</strong> {{ order_ticket.symbol }}</p>
+                                <p><strong>Side:</strong> 
+                                    <span class="badge {% if order_ticket.side == 'BUY' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ order_ticket.side }}
+                                    </span>
+                                </p>
+                                <p><strong>Order Type:</strong> {{ order_ticket.order_type }}</p>
+                                <p><strong>Market Type:</strong> {{ order_ticket.market_type }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Quantity:</strong> {{ order_ticket.quantity }}</p>
+                                <p><strong>Price:</strong> {{ order_ticket.price|default:"-" }}</p>
+                                <p><strong>Stop Loss:</strong> {{ order_ticket.stop_loss|default:"-" }}</p>
+                                <p><strong>Take Profit:</strong> {{ order_ticket.take_profit|default:"-" }}</p>
+                                <p><strong>Status:</strong> 
+                                    <span class="badge 
+                                        {% if order_ticket.status == 'EXECUTED' %}bg-success
+                                        {% elif order_ticket.status == 'PENDING' %}bg-warning
+                                        {% elif order_ticket.status == 'SENT' %}bg-info
+                                        {% elif order_ticket.status == 'FAILED' %}bg-danger
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ order_ticket.status }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Related Information Card -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">Related Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Session:</strong> 
+                            {% if order_ticket.session %}
+                            <a href="{% url 'bot_manager:session_detail' order_ticket.session.id %}">{{ order_ticket.session }}</a>
+                            {% else %}
+                            <span class="text-muted">Session deleted</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Bot:</strong> 
+                            {% if order_ticket.session and order_ticket.session.bot %}
+                            <a href="{% url 'bot_manager:bot_detail' order_ticket.session.bot.id %}">{{ order_ticket.session.bot }}</a>
+                            {% else %}
+                            <span class="text-muted">Bot deleted</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Trade Activity:</strong> <a href="#">{{ order_ticket.activity }}</a></p>
+                        <p><strong>Created:</strong> {{ order_ticket.created_at }}</p>
+                        <p><strong>Updated:</strong> {{ order_ticket.updated_at }}</p>
+                        {% if order_ticket.executed_at %}
+                        <p><strong>Executed:</strong> {{ order_ticket.executed_at }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Response Data Card -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">Response Data</h5>
+            </div>
+            <div class="card-body">
+                {% if order_ticket.response_data %}
+                <pre class="bg-light p-3 rounded">{{ order_ticket.response_data|pprint }}</pre>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> No response data available.
+                </div>
+                {% endif %}
+
+                {% if order_ticket.error_message %}
+                <div class="alert alert-danger mt-3">
+                    <h6 class="alert-heading">Error Message:</h6>
+                    <p>{{ order_ticket.error_message }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

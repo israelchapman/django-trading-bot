@@ -1,0 +1,649 @@
+{% extends 'bot_manager/base.html' %}
+
+{% block title %}Market Data - {{ market_data.symbol }} {{ market_data.interval }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="bi bi-graph-up"></i> {{ market_data.symbol }} {{ market_data.interval }}
+                <span class="badge {% if market_data.market_condition == 'Bullish' %}bg-success{% elif market_data.market_condition == 'Bearish' %}bg-danger{% else %}bg-warning{% endif %}">
+                    {{ market_data.market_condition }}
+                </span>
+            </h1>
+            <div>
+                <a href="{% url 'bot_manager:market_data_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+                <a href="{% url 'market_data:market_data_history_list' %}" class="btn btn-primary">
+                    <i class="bi bi-clock-history"></i> View History
+                </a>
+            </div>
+        </div>
+
+        <!-- Price Chart Card -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">Price Chart</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="btn-group me-3" role="group" aria-label="Chart Type">
+                        <button type="button" class="btn btn-outline-primary active" id="priceChartBtn">Price</button>
+                        <button type="button" class="btn btn-outline-primary" id="maChartBtn">Moving Averages</button>
+                    </div>
+
+                    <div class="btn-group" role="group" aria-label="Time Period">
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="1d">1D</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="5d">5D</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="1w">1W</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="2w">2W</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="1m">1M</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="3m">3M</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="6m">6M</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="1y">1Y</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn" data-period="2y">2Y</button>
+                        <button type="button" class="btn btn-outline-secondary time-period-btn active" data-period="5y">5Y</button>
+                    </div>
+                </div>
+                <div style="height: 400px;">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Basic Information Card -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">Basic Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Symbol:</strong> {{ market_data.symbol }}</p>
+                                <p><strong>Interval:</strong> {{ market_data.interval }}</p>
+                                <p><strong>Market Type:</strong> <span class="badge bg-info">{{ market_data.market_type|default:"Unknown" }}</span></p>
+                                <p><strong>Current Price:</strong> {{ market_data.current_price }}</p>
+                                <p>
+                                    <strong>Market Condition:</strong>
+                                    {% if market_data.market_condition %}
+                                    <span class="badge {% if market_data.market_condition == 'Bullish' %}bg-success{% elif market_data.market_condition == 'Bearish' %}bg-danger{% else %}bg-warning{% endif %}">
+                                        {{ market_data.market_condition }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Unknown</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p>
+                                    <strong>Trade Type:</strong>
+                                    {% if market_data.trade_type %}
+                                    <span class="badge {% if market_data.trade_type == 'market_buy' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ market_data.get_trade_type_display }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">None</span>
+                                    {% endif %}
+                                </p>
+                                <p><strong>Created:</strong> {{ market_data.created_at }}</p>
+                                <p><strong>Last Updated:</strong> {{ market_data.updated_at }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technical Indicators Card -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">Technical Indicators</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">5-period MA</h6>
+                                        <p class="card-text">
+                                            <span class="h4">{{ market_data.ma_5 }}</span>
+                                            {% if market_data.ma_5_percentage %}
+                                            <span class="badge {% if market_data.ma_5_percentage > 0 %}bg-success{% elif market_data.ma_5_percentage < 0 %}bg-danger{% else %}bg-secondary{% endif %}">
+                                                {{ market_data.ma_5_percentage }}%
+                                            </span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">7-period MA</h6>
+                                        <p class="card-text">
+                                            <span class="h4">{{ market_data.ma_7 }}</span>
+                                            {% if market_data.ma_7_percentage %}
+                                            <span class="badge {% if market_data.ma_7_percentage > 0 %}bg-success{% elif market_data.ma_7_percentage < 0 %}bg-danger{% else %}bg-secondary{% endif %}">
+                                                {{ market_data.ma_7_percentage }}%
+                                            </span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">21-period MA</h6>
+                                        <p class="card-text">
+                                            <span class="h4">{{ market_data.ma_21 }}</span>
+                                            {% if market_data.ma_21_percentage %}
+                                            <span class="badge {% if market_data.ma_21_percentage > 0 %}bg-success{% elif market_data.ma_21_percentage < 0 %}bg-danger{% else %}bg-secondary{% endif %}">
+                                                {{ market_data.ma_21_percentage }}%
+                                            </span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <h6 class="card-title">200-period MA</h6>
+                                        <p class="card-text">
+                                            <span class="h4">{{ market_data.ma_200 }}</span>
+                                            {% if market_data.ma_200_percentage %}
+                                            <span class="badge {% if market_data.ma_200_percentage > 0 %}bg-success{% elif market_data.ma_200_percentage < 0 %}bg-danger{% else %}bg-secondary{% endif %}">
+                                                {{ market_data.ma_200_percentage }}%
+                                            </span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Market Analysis Card -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="card-title mb-0">Market Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="border-bottom pb-2 mb-3">Current Condition</h6>
+                        <p>
+                            <strong>Market Condition:</strong>
+                            {% if market_data.market_condition %}
+                            <span class="badge {% if market_data.market_condition == 'Bullish' %}bg-success{% elif market_data.market_condition == 'Bearish' %}bg-danger{% else %}bg-warning{% endif %} p-2">
+                                {{ market_data.market_condition }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary p-2">Unknown</span>
+                            {% endif %}
+                        </p>
+                        <p>
+                            <strong>Recommended Trade Type:</strong>
+                            {% if market_data.trade_type %}
+                            <span class="badge {% if market_data.trade_type == 'market_buy' %}bg-success{% else %}bg-danger{% endif %} p-2">
+                                {{ market_data.get_trade_type_display }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary p-2">None</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="border-bottom pb-2 mb-3">Analysis</h6>
+                        <p>
+                            {% if market_data.market_condition == 'Bullish' %}
+                            The market is in a strong bullish trend with all moving averages aligned in an upward direction.
+                            {% elif market_data.market_condition == 'Bearish' %}
+                            The market is in a strong bearish trend with all moving averages aligned in a downward direction.
+                            {% elif market_data.market_condition == 'Shortbull' %}
+                            The market is in a short-term bullish trend, but the longer-term trend may be bearish.
+                            {% elif market_data.market_condition == 'Longbear' %}
+                            The market is in a short-term bearish trend, but the longer-term trend may be bullish.
+                            {% else %}
+                            Market condition is unclear or mixed.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 
+                            <strong>Trading Insight:</strong> 
+                            {% if market_data.market_condition == 'Bullish' %}
+                            Consider opening long positions with tight stop losses. The strong uptrend suggests potential for continued price appreciation.
+                            {% elif market_data.market_condition == 'Bearish' %}
+                            Consider opening short positions or staying out of the market. The strong downtrend suggests potential for continued price depreciation.
+                            {% elif market_data.market_condition == 'Shortbull' %}
+                            Exercise caution with long positions. While short-term indicators are bullish, longer-term trends may present resistance.
+                            {% elif market_data.market_condition == 'Longbear' %}
+                            Exercise caution with short positions. While short-term indicators are bearish, longer-term trends may provide support.
+                            {% else %}
+                            Market conditions are unclear. Consider reducing position sizes or staying out of the market until a clearer trend emerges.
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden data for JavaScript -->
+<div id="market-data-values" 
+     data-current-price="{{ market_data.current_price|default:'50000' }}"
+     data-ma-200="{{ market_data.ma_200|default:'45000' }}"
+     data-symbol="{{ market_data.symbol }}"
+     style="display: none;">
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Get data from hidden div
+    const dataElement = document.getElementById('market-data-values');
+    const basePrice = parseFloat(dataElement.dataset.currentPrice);
+    const ma200Value = parseFloat(dataElement.dataset.ma200);
+    const symbolName = dataElement.dataset.symbol;
+    const interval = "{{ market_data.interval }}";
+
+    // Initialize chart with empty data
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    const priceChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Price',
+                data: [],
+                borderColor: 'rgb(75, 192, 192)',
+                tension: 0.1,
+                borderWidth: 2,
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: false
+                }
+            },
+            plugins: {
+                title: {
+                    display: true,
+                    text: symbolName + ' Price Chart'
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            }
+        }
+    });
+
+    // Variables to store chart data
+    let dates = [];
+    let prices = [];
+    let ma5 = [];
+    let ma21 = [];
+    let ma200 = [];
+    let currentPeriod = '1m'; // Default to 1 month
+
+    // Function to fetch historical data
+    function fetchHistoricalData(period) {
+        // Show loading indicator
+        document.getElementById('priceChart').style.opacity = 0.5;
+
+        // Fetch historical data from API
+        fetch(`/market_data/api/historical-data/${symbolName}/${interval}/${period}/`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Update current period
+                currentPeriod = period;
+
+                // Extract data
+                dates = data.data.map(item => new Date(item.time).toLocaleDateString());
+                prices = data.data.map(item => item.close);
+
+                // Calculate moving averages
+                ma5 = calculateMovingAverage(prices, 5);
+                ma21 = calculateMovingAverage(prices, 21);
+                ma200 = calculateMovingAverage(prices, 200);
+
+                // Update chart based on current view
+                updateChartView();
+
+                // Hide loading indicator
+                document.getElementById('priceChart').style.opacity = 1;
+            })
+            .catch(error => {
+                console.error('Error fetching historical data:', error);
+                // Hide loading indicator
+                document.getElementById('priceChart').style.opacity = 1;
+                // Show error message
+                alert('Error fetching historical data. Please try again later.');
+            });
+    }
+
+    // Function to calculate moving average
+    function calculateMovingAverage(data, window) {
+        const result = [];
+
+        for (let i = 0; i < data.length; i++) {
+            if (i < window - 1) {
+                result.push(null);
+            } else {
+                const windowSlice = data.slice(i - window + 1, i + 1);
+                const sum = windowSlice.reduce((acc, val) => acc + val, 0);
+                result.push(sum / window);
+            }
+        }
+
+        return result;
+    }
+
+    // Function to update chart view based on current selection
+    function updateChartView() {
+        const isPriceView = document.getElementById('priceChartBtn').classList.contains('active');
+
+        if (isPriceView) {
+            priceChart.data.labels = dates;
+            priceChart.data.datasets = [{
+                label: 'Price',
+                data: prices,
+                borderColor: 'rgb(75, 192, 192)',
+                tension: 0.1,
+                borderWidth: 2,
+                fill: false
+            }];
+        } else {
+            priceChart.data.labels = dates;
+            priceChart.data.datasets = [
+                {
+                    label: 'Price',
+                    data: prices,
+                    borderColor: 'rgb(75, 192, 192)',
+                    tension: 0.1,
+                    borderWidth: 2,
+                    fill: false
+                },
+                {
+                    label: 'MA-5',
+                    data: ma5,
+                    borderColor: 'rgb(255, 99, 132)',
+                    tension: 0.1,
+                    borderWidth: 1,
+                    fill: false
+                },
+                {
+                    label: 'MA-21',
+                    data: ma21,
+                    borderColor: 'rgb(54, 162, 235)',
+                    tension: 0.1,
+                    borderWidth: 1,
+                    fill: false
+                },
+                {
+                    label: 'MA-200',
+                    data: ma200,
+                    borderColor: 'rgb(255, 159, 64)',
+                    tension: 0.1,
+                    borderWidth: 1,
+                    fill: false
+                }
+            ];
+        }
+
+        priceChart.update();
+    }
+
+    // Toggle between price and MA charts
+    document.getElementById('priceChartBtn').addEventListener('click', function() {
+        document.getElementById('priceChartBtn').classList.add('active');
+        document.getElementById('maChartBtn').classList.remove('active');
+        updateChartView();
+    });
+
+    document.getElementById('maChartBtn').addEventListener('click', function() {
+        document.getElementById('maChartBtn').classList.add('active');
+        document.getElementById('priceChartBtn').classList.remove('active');
+        updateChartView();
+    });
+
+    // Add event listeners to time period buttons
+    document.querySelectorAll('.time-period-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            // Remove active class from all buttons
+            document.querySelectorAll('.time-period-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Add active class to clicked button
+            this.classList.add('active');
+
+            // Fetch data for selected period
+            const period = this.dataset.period;
+            fetchHistoricalData(period);
+        });
+    });
+
+    // Function to refresh chart data
+    function refreshChartData() {
+        // Fetch historical data for the current period
+        fetchHistoricalData(currentPeriod);
+
+        // Schedule the next refresh
+        setTimeout(refreshChartData, 300000);
+    }
+
+    // Start the chart refresh cycle
+    setTimeout(refreshChartData, 300000);
+
+    // Fetch initial data (1 month by default)
+    fetchHistoricalData('1m');
+
+    // Function to update technical indicators via AJAX
+    function updateTechnicalIndicators() {
+        // Get symbol and interval from the page
+        const dataElement = document.getElementById('market-data-values');
+        const symbol = dataElement.dataset.symbol;
+        const interval = "{{ market_data.interval }}";  // Get interval from template context
+
+        // Fetch the latest market data
+        fetch(`/market_data/api/market-data/${symbol}/${interval}/`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Update current price
+                const priceElements = document.querySelectorAll('p strong');
+                for (const element of priceElements) {
+                    if (element.textContent === 'Current Price:') {
+                        element.parentElement.innerHTML = `<strong>Current Price:</strong> ${data.current_price}`;
+                        break;
+                    }
+                }
+
+                // Update MA-5
+                const ma5Titles = document.querySelectorAll('.card-title');
+                for (const title of ma5Titles) {
+                    if (title.textContent.trim() === '5-period MA') {
+                        const card = title.closest('.card');
+                        const valueElement = card.querySelector('.h4');
+                        if (valueElement) {
+                            valueElement.textContent = data.ma_5;
+                        }
+
+                        // Update MA-5 percentage
+                        const badgeElement = card.querySelector('.badge');
+                        if (badgeElement) {
+                            badgeElement.textContent = `${data.ma_5_percentage}%`;
+                            badgeElement.className = 'badge';
+                            if (data.ma_5_percentage > 0) {
+                                badgeElement.classList.add('bg-success');
+                            } else if (data.ma_5_percentage < 0) {
+                                badgeElement.classList.add('bg-danger');
+                            } else {
+                                badgeElement.classList.add('bg-secondary');
+                            }
+                        }
+                        break;
+                    }
+                }
+
+                // Update MA-7
+                const ma7Titles = document.querySelectorAll('.card-title');
+                for (const title of ma7Titles) {
+                    if (title.textContent.trim() === '7-period MA') {
+                        const card = title.closest('.card');
+                        const valueElement = card.querySelector('.h4');
+                        if (valueElement) {
+                            valueElement.textContent = data.ma_7;
+                        }
+
+                        // Update MA-7 percentage
+                        const badgeElement = card.querySelector('.badge');
+                        if (badgeElement) {
+                            badgeElement.textContent = `${data.ma_7_percentage}%`;
+                            badgeElement.className = 'badge';
+                            if (data.ma_7_percentage > 0) {
+                                badgeElement.classList.add('bg-success');
+                            } else if (data.ma_7_percentage < 0) {
+                                badgeElement.classList.add('bg-danger');
+                            } else {
+                                badgeElement.classList.add('bg-secondary');
+                            }
+                        }
+                        break;
+                    }
+                }
+
+                // Update MA-21
+                const ma21Titles = document.querySelectorAll('.card-title');
+                for (const title of ma21Titles) {
+                    if (title.textContent.trim() === '21-period MA') {
+                        const card = title.closest('.card');
+                        const valueElement = card.querySelector('.h4');
+                        if (valueElement) {
+                            valueElement.textContent = data.ma_21;
+                        }
+
+                        // Update MA-21 percentage
+                        const badgeElement = card.querySelector('.badge');
+                        if (badgeElement) {
+                            badgeElement.textContent = `${data.ma_21_percentage}%`;
+                            badgeElement.className = 'badge';
+                            if (data.ma_21_percentage > 0) {
+                                badgeElement.classList.add('bg-success');
+                            } else if (data.ma_21_percentage < 0) {
+                                badgeElement.classList.add('bg-danger');
+                            } else {
+                                badgeElement.classList.add('bg-secondary');
+                            }
+                        }
+                        break;
+                    }
+                }
+
+                // Update MA-200
+                const ma200Titles = document.querySelectorAll('.card-title');
+                for (const title of ma200Titles) {
+                    if (title.textContent.trim() === '200-period MA') {
+                        const card = title.closest('.card');
+                        const valueElement = card.querySelector('.h4');
+                        if (valueElement) {
+                            valueElement.textContent = data.ma_200;
+                        }
+
+                        // Update MA-200 percentage
+                        const badgeElement = card.querySelector('.badge');
+                        if (badgeElement) {
+                            badgeElement.textContent = `${data.ma_200_percentage}%`;
+                            badgeElement.className = 'badge';
+                            if (data.ma_200_percentage > 0) {
+                                badgeElement.classList.add('bg-success');
+                            } else if (data.ma_200_percentage < 0) {
+                                badgeElement.classList.add('bg-danger');
+                            } else {
+                                badgeElement.classList.add('bg-secondary');
+                            }
+                        }
+                        break;
+                    }
+                }
+
+                // Update market condition
+                const marketConditionElements = document.querySelectorAll('span.badge');
+                marketConditionElements.forEach(element => {
+                    // Check if this is a market condition badge
+                    const parent = element.parentElement;
+                    if (parent && parent.textContent.includes('Market Condition:')) {
+                        element.textContent = data.market_condition;
+                        element.className = 'badge';
+                        if (data.market_condition === 'Bullish') {
+                            element.classList.add('bg-success');
+                        } else if (data.market_condition === 'Bearish') {
+                            element.classList.add('bg-danger');
+                        } else {
+                            element.classList.add('bg-warning');
+                        }
+                    }
+                });
+
+                // Update trade type
+                const tradeTypeElements = document.querySelectorAll('span.badge');
+                tradeTypeElements.forEach(element => {
+                    // Check if this is a trade type badge
+                    const parent = element.parentElement;
+                    if (parent && parent.textContent.includes('Trade Type:')) {
+                        const displayText = data.trade_type === 'market_buy' ? 'Market Buy' : 'Market Sell';
+                        element.textContent = displayText;
+                        element.className = 'badge';
+                        if (data.trade_type === 'market_buy') {
+                            element.classList.add('bg-success');
+                        } else {
+                            element.classList.add('bg-danger');
+                        }
+                    }
+                });
+
+                console.log('Technical indicators updated successfully');
+            })
+            .catch(error => {
+                console.error('Error updating technical indicators:', error);
+            });
+
+        // Schedule the next update
+        setTimeout(updateTechnicalIndicators, 1000);
+    }
+
+    // Start updating technical indicators
+    updateTechnicalIndicators();
+</script>
+{% endblock %}

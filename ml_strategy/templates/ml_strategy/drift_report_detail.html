@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Drift Report Details: {{ report.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Drift Report Details: {{ report.id }}</h1>
+        <div>
+            <a href="{% url 'ml_strategy:model_detail' report.model_id %}" class="btn btn-secondary">Back to Model</a>
+            <a href="{% url 'ml_strategy:model_monitoring_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Report Information</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <th>Report ID</th>
+                                <td>{{ report.id }}</td>
+                            </tr>
+                            <tr>
+                                <th>Model ID</th>
+                                <td>{{ report.model_id }}</td>
+                            </tr>
+                            <tr>
+                                <th>Date</th>
+                                <td>{{ report.date }}</td>
+                            </tr>
+                            <tr>
+                                <th>Overall Status</th>
+                                <td>
+                                    {% if report.feature_drift.detected or report.target_drift.detected %}
+                                        {% if report.recommendation == 'retrain' %}
+                                            <span class="badge bg-danger">Retraining Recommended</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">Drift Detected</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-success">No Drift</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Recommendation</th>
+                                <td>{{ report.recommendation|title }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Performance Metrics</h5>
+                </div>
+                <div class="card-body">
+                    {% if report.performance_metrics %}
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Reference</th>
+                                <th>Current</th>
+                                <th>Change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for metric_name, metric_data in report.performance_metrics.items %}
+                            <tr>
+                                <th>{{ metric_name|title }}</th>
+                                <td>{{ metric_data.reference|floatformat:4 }}</td>
+                                <td>{{ metric_data.current|floatformat:4 }}</td>
+                                <td>
+                                    {% if metric_data.degradation %}
+                                    <span class="text-danger">
+                                        <i class="fas fa-arrow-down"></i>
+                                        {{ metric_data.reference|floatformat:4|subtract:metric_data.current|floatformat:4|abs|floatformat:4 }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-success">
+                                        <i class="fas fa-arrow-up"></i>
+                                        {{ metric_data.current|floatformat:4|subtract:metric_data.reference|floatformat:4|floatformat:4 }}
+                                    </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <p>No performance metrics available for this report.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Feature Drift</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert {% if report.feature_drift.detected %}alert-warning{% else %}alert-success{% endif %}">
+                        <strong>Status:</strong> 
+                        {% if report.feature_drift.detected %}
+                            Feature drift detected
+                        {% else %}
+                            No feature drift detected
+                        {% endif %}
+                    </div>
+                    
+                    {% if report.feature_drift.detected %}
+                    <h6>Drifted Features:</h6>
+                    <ul>
+                        {% for feature in report.feature_drift.features_drifted %}
+                        <li>{{ feature }}</li>
+                        {% endfor %}
+                    </ul>
+                    
+                    <h6>Feature Statistics:</h6>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Feature</th>
+                                    <th>p-value</th>
+                                    <th>Reference Mean</th>
+                                    <th>Current Mean</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for feature, stats in report.feature_drift.statistics.items %}
+                                <tr>
+                                    <td>{{ feature }}</td>
+                                    <td>{{ stats.p_value|floatformat:4 }}</td>
+                                    <td>{{ stats.reference_mean|floatformat:4 }}</td>
+                                    <td>{{ stats.current_mean|floatformat:4 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Target Drift</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert {% if report.target_drift.detected %}alert-warning{% else %}alert-success{% endif %}">
+                        <strong>Status:</strong> 
+                        {% if report.target_drift.detected %}
+                            Target drift detected
+                        {% else %}
+                            No target drift detected
+                        {% endif %}
+                    </div>
+                    
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <th>p-value</th>
+                                <td>{{ report.target_drift.p_value|floatformat:4 }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    {% if report.target_drift.reference_distribution and report.target_drift.current_distribution %}
+                    <h6>Distribution Comparison:</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-center">Reference Distribution</h6>
+                            <div class="bg-light p-3 text-center">
+                                <p>Reference Distribution Chart</p>
+                                <p class="text-muted">Values: {{ report.target_drift.reference_distribution|join:", " }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-center">Current Distribution</h6>
+                            <div class="bg-light p-3 text-center">
+                                <p>Current Distribution Chart</p>
+                                <p class="text-muted">Values: {{ report.target_drift.current_distribution|join:", " }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'ml_strategy:retrain_model' report.model_id %}" class="btn btn-primary">Retrain Model</a>
+                        <a href="#" class="btn btn-secondary">Download Report</a>
+                        <a href="#" class="btn btn-info">Schedule Monitoring</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

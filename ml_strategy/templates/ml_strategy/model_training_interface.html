@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+
+{% block title %}Model Training Interface{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Model Training Interface</h1>
+        <div>
+            <a href="{% url 'ml_strategy:model_monitoring_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Create New Model</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'ml_strategy:model_training_interface' %}">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="model_name" class="form-label">Model Name</label>
+                            <input type="text" class="form-control" id="model_name" name="model_name" required>
+                            <div class="form-text">Enter a unique name for the model</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="model_type" class="form-label">Model Type</label>
+                            <select class="form-select" id="model_type" name="model_type" required>
+                                <option value="" selected disabled>Select a model type</option>
+                                {% for model_type in model_types %}
+                                <option value="{{ model_type.id }}">{{ model_type.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">Select the type of model to create</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="config" class="form-label">Advanced Configuration (Optional)</label>
+                            <textarea class="form-control" id="config" name="config" rows="5" placeholder="Enter JSON configuration"></textarea>
+                            <div class="form-text">Enter advanced configuration parameters in JSON format</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Create Model</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Training Options</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Model Types</h6>
+                    <ul class="list-group mb-4">
+                        {% for model_type in model_types %}
+                        <li class="list-group-item">
+                            <strong>{{ model_type.name }}</strong>
+                            <p class="mb-0 text-muted">
+                                {% if model_type.id == 'classifier' %}
+                                Binary classification model for predicting price direction (up/down)
+                                {% elif model_type.id == 'regressor' %}
+                                Regression model for predicting price values
+                                {% elif model_type.id == 'ensemble' %}
+                                Ensemble model combining multiple models for improved accuracy
+                                {% else %}
+                                {{ model_type.description }}
+                                {% endif %}
+                            </p>
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+                    <h6>Configuration Options</h6>
+                    <div class="accordion" id="configAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingOne">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+                                    Classifier Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="headingOne" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "random_state": 42,
+  "n_estimators": 100,
+  "max_depth": 10,
+  "min_samples_split": 5,
+  "min_samples_leaf": 2
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingTwo">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                                    Regressor Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "random_state": 42,
+  "n_estimators": 100,
+  "max_depth": 10,
+  "min_samples_split": 5,
+  "min_samples_leaf": 2,
+  "criterion": "squared_error"
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingThree">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                                    Ensemble Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "random_state": 42,
+  "meta_learner_type": "LogisticRegression",
+  "meta_learner_params": {
+    "C": 1.0,
+    "max_iter": 1000
+  },
+  "test_size": 0.3
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingBayesianLogistic">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBayesianLogistic" aria-expanded="false" aria-controls="collapseBayesianLogistic">
+                                    Bayesian Logistic Regression Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseBayesianLogistic" class="accordion-collapse collapse" aria-labelledby="headingBayesianLogistic" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "bayesian_config": {
+    "n_samples": 500,
+    "tune": 200,
+    "random_seed": 42,
+    "cores": 1
+  }
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingBayesianNN">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBayesianNN" aria-expanded="false" aria-controls="collapseBayesianNN">
+                                    Bayesian Neural Network Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseBayesianNN" class="accordion-collapse collapse" aria-labelledby="headingBayesianNN" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "bayesian_config": {
+    "n_hidden": 2,
+    "n_samples": 300,
+    "tune": 100,
+    "random_seed": 42,
+    "cores": 1
+  }
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingLSTM">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                        data-bs-target="#collapseLSTM" aria-expanded="false" aria-controls="collapseLSTM">
+                                    LSTM Network Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseLSTM" class="accordion-collapse collapse" aria-labelledby="headingLSTM" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "sequence_length": 10,
+  "lstm_units": 50,
+  "dropout_rate": 0.2,
+  "epochs": 100,
+  "batch_size": 32,
+  "validation_split": 0.2
+}</code></pre>
+                                    <div class="mt-3 alert alert-info">
+                                        <strong>Parameter Guide:</strong>
+                                        <ul class="mb-0">
+                                            <li><strong>sequence_length</strong>: Number of time steps to consider (5-20 recommended)</li>
+                                            <li><strong>lstm_units</strong>: Number of LSTM units (higher = more expressive, slower)</li>
+                                            <li><strong>dropout_rate</strong>: Regularization strength (0.1-0.3 recommended)</li>
+                                            <li><strong>epochs</strong>: Maximum training iterations (early stopping is enabled)</li>
+                                            <li><strong>batch_size</strong>: Training batch size (16-64 recommended)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingTransformer">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                        data-bs-target="#collapseTransformer" aria-expanded="false" aria-controls="collapseTransformer">
+                                    Transformer Network Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseTransformer" class="accordion-collapse collapse" aria-labelledby="headingTransformer" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "transformer_config": {
+    "sequence_length": 5,
+    "embed_dim": 16,
+    "num_heads": 1,
+    "ff_dim": 16,
+    "num_transformer_blocks": 1,
+    "mlp_units": [32],
+    "dropout_rate": 0.1,
+    "epochs": 50,
+    "batch_size": 32
+  }
+}</code></pre>
+                                    <div class="mt-3 alert alert-info">
+                                        <strong>Parameter Guide:</strong>
+                                        <ul class="mb-0">
+                                            <li><strong>sequence_length</strong>: Number of time steps to consider (lower = faster)</li>
+                                            <li><strong>embed_dim</strong>: Embedding dimension (lower = faster, less expressive)</li>
+                                            <li><strong>num_heads</strong>: Number of attention heads (1-2 recommended)</li>
+                                            <li><strong>num_transformer_blocks</strong>: Number of transformer layers (1-2 recommended)</li>
+                                            <li><strong>dropout_rate</strong>: Regularization strength (0.1-0.3 recommended)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingStacking">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                        data-bs-target="#collapseStacking" aria-expanded="false" aria-controls="collapseStacking">
+                                    Stacking Ensemble Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseStacking" class="accordion-collapse collapse" aria-labelledby="headingStacking" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "stacking_config": {
+    "meta_learner_type": "LogisticRegression",
+    "meta_learner_params": {
+      "C": 1.0,
+      "max_iter": 1000
+    },
+    "test_size": 0.3,
+    "random_state": 42
+  }
+}</code></pre>
+                                    <div class="mt-3 alert alert-info">
+                                        <strong>Parameter Guide:</strong>
+                                        <ul class="mb-0">
+                                            <li><strong>meta_learner_type</strong>: The algorithm used to combine base model predictions (LogisticRegression recommended for binary classification)</li>
+                                            <li><strong>meta_learner_params</strong>: Parameters for the meta-learner algorithm</li>
+                                            <li><strong>test_size</strong>: Proportion of data used to train the meta-learner (0.2-0.4 recommended)</li>
+                                            <li><strong>random_state</strong>: Seed for reproducible results</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-3">
+                                        <h6>What is Meta-Learning?</h6>
+                                        <p>Stacking is an ensemble technique that uses a two-level approach:</p>
+                                        <ol>
+                                            <li>Base models (Random Forest, Gradient Boosting, Neural Network) are trained on the original data</li>
+                                            <li>A meta-learner is trained to combine the predictions of the base models</li>
+                                        </ol>
+                                        <p>This approach often achieves higher accuracy than any single model or simple voting ensembles.</p>
+                                    </div>
+                                    <div class="mt-3 alert alert-warning">
+                                        <strong>Note:</strong> Stacking ensembles require more training time than simple models but can achieve higher accuracy for complex problems.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingRLAgent">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                        data-bs-target="#collapseRLAgent" aria-expanded="false" aria-controls="collapseRLAgent">
+                                    Reinforcement Learning Trading Agent Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseRLAgent" class="accordion-collapse collapse" aria-labelledby="headingRLAgent" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "rl_config": {
+    "actor_learning_rate": 0.001,
+    "critic_learning_rate": 0.002,
+    "gamma": 0.99,
+    "tau": 0.001,
+    "batch_size": 64,
+    "memory_size": 10000,
+    "per_alpha": 0.6,
+    "per_beta": 0.4,
+    "noise_sigma": 0.2,
+    "use_huber_loss": true,
+    "clip_norm": 1.0,
+    "early_stop_patience": 20,
+    "early_stop_min_delta": 0.01,
+    "reward_type": "sharpe",
+    "reward_scaling": 1.0,
+    "risk_free_rate": 0.0
+  }
+}</code></pre>
+                                    <div class="mt-3 alert alert-info">
+                                        <strong>Parameter Guide:</strong>
+                                        <ul class="mb-0">
+                                            <li><strong>actor_learning_rate</strong>: Learning rate for the policy network (0.0001-0.001)</li>
+                                            <li><strong>critic_learning_rate</strong>: Learning rate for the value network (0.0005-0.002)</li>
+                                            <li><strong>gamma</strong>: Discount factor for future rewards (0.95-0.99)</li>
+                                            <li><strong>tau</strong>: Target network update rate (0.001-0.01)</li>
+                                            <li><strong>noise_sigma</strong>: Exploration noise scale (0.1-0.3)</li>
+                                            <li><strong>reward_type</strong>: Type of reward function ('simple', 'sharpe', 'sortino', 'calmar')</li>
+                                            <li><strong>early_stop_patience</strong>: Number of episodes without improvement before stopping</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-3 alert alert-warning">
+                                        <strong>Note:</strong> Reinforcement learning models require more training time than other models and may be less stable. Start with the default configuration and adjust parameters gradually.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingIntegration">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                        data-bs-target="#collapseIntegration" aria-expanded="false" aria-controls="collapseIntegration">
+                                    Integrated Model Configuration
+                                </button>
+                            </h2>
+                            <div id="collapseIntegration" class="accordion-collapse collapse" aria-labelledby="headingIntegration" data-bs-parent="#configAccordion">
+                                <div class="accordion-body">
+                                    <pre><code>{
+  "integration_config": {
+    "use_lstm": true,
+    "sequence_length": 10,
+    "initial_balance": 10000,
+    "window_size": 10,
+    "rl_episodes": 50
+  }
+}</code></pre>
+                                    <div class="mt-3 alert alert-info">
+                                        <strong>Parameter Guide:</strong>
+                                        <ul class="mb-0">
+                                            <li><strong>use_lstm</strong>: Whether to use LSTM (true) or Transformer (false) for sequence modeling</li>
+                                            <li><strong>sequence_length</strong>: Number of time steps to consider for sequence models (5-20 recommended)</li>
+                                            <li><strong>initial_balance</strong>: Initial balance for reinforcement learning environment</li>
+                                            <li><strong>window_size</strong>: Window size for reinforcement learning environment (5-20 recommended)</li>
+                                            <li><strong>rl_episodes</strong>: Number of episodes for reinforcement learning training (higher = better but slower)</li>
+                                        </ul>
+                                    </div>
+                                    <div class="mt-3">
+                                        <h6>What is Model Integration?</h6>
+                                        <p>The Integrated Model combines four powerful approaches:</p>
+                                        <ol>
+                                            <li><strong>Ensemble Learning</strong>: Combines multiple base models for improved prediction accuracy</li>
+                                            <li><strong>Sequence Modeling</strong>: Captures temporal patterns in time series data</li>
+                                            <li><strong>Bayesian Inference</strong>: Provides uncertainty estimates with predictions</li>
+                                            <li><strong>Reinforcement Learning</strong>: Optimizes position sizing based on market conditions</li>
+                                        </ol>
+                                        <p>This comprehensive approach often achieves better results than any single model type alone.</p>
+                                    </div>
+                                    <div class="mt-3 alert alert-warning">
+                                        <strong>Note:</strong> Integrated models require significantly more training time and computational resources than simpler models. They also require more data to train effectively. Start with simpler models before using this advanced option.
+                                    </div>
+                                    <div class="mt-3">
+                                        <h6>Configuration Presets</h6>
+                                        <button class="btn btn-sm btn-outline-primary preset-btn" data-preset="beginner">Beginner</button>
+                                        <button class="btn btn-sm btn-outline-primary preset-btn" data-preset="intermediate">Intermediate</button>
+                                        <button class="btn btn-sm btn-outline-primary preset-btn" data-preset="advanced">Advanced</button>
+
+                                        <div class="mt-2">
+                                            <small class="text-muted">Click a preset to automatically configure the model for your experience level.</small>
+                                        </div>
+                                    </div>
+
+                                    <script>
+                                        document.addEventListener('DOMContentLoaded', function() {
+                                            document.querySelectorAll('.preset-btn').forEach(function(btn) {
+                                                btn.addEventListener('click', function() {
+                                                    const preset = this.dataset.preset;
+                                                    let config = {};
+
+                                                    if (preset === 'beginner') {
+                                                        config = {
+                                                            "integration_config": {
+                                                                "use_lstm": true,
+                                                                "sequence_length": 5,
+                                                                "initial_balance": 10000,
+                                                                "window_size": 5,
+                                                                "rl_episodes": 20
+                                                            }
+                                                        };
+                                                    } else if (preset === 'intermediate') {
+                                                        config = {
+                                                            "integration_config": {
+                                                                "use_lstm": true,
+                                                                "sequence_length": 10,
+                                                                "initial_balance": 10000,
+                                                                "window_size": 10,
+                                                                "rl_episodes": 50,
+                                                                "random_state": 42
+                                                            }
+                                                        };
+                                                    } else if (preset === 'advanced') {
+                                                        config = {
+                                                            "integration_config": {
+                                                                "use_lstm": false,
+                                                                "sequence_length": 15,
+                                                                "initial_balance": 10000,
+                                                                "window_size": 15,
+                                                                "rl_episodes": 100,
+                                                                "random_state": 42
+                                                            }
+                                                        };
+                                                    }
+
+                                                    document.getElementById('config').value = JSON.stringify(config, null, 2);
+                                                });
+                                            });
+                                        });
+                                    </script>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title">Training Process</h5>
+                </div>
+                <div class="card-body">
+                    <ol class="list-group list-group-numbered mb-4">
+                        <li class="list-group-item">Fill out the form with model name and type</li>
+                        <li class="list-group-item">Optionally provide advanced configuration parameters</li>
+                        <li class="list-group-item">Click "Create Model" to start the training process</li>
+                        <li class="list-group-item">The system will create and train the model using recent market data</li>
+                        <li class="list-group-item">Once training is complete, you'll be redirected to the model details page</li>
+                        <li class="list-group-item">You can then view performance metrics and feature importance</li>
+                    </ol>
+
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading">Note:</h6>
+                        <p class="mb-0">Training a model may take some time depending on the amount of data and model complexity. Please be patient.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Copy configuration to textarea when clicked
+    document.querySelectorAll('.accordion-body pre code').forEach(function(codeBlock) {
+        codeBlock.addEventListener('click', function() {
+            const configTextarea = document.getElementById('config');
+            configTextarea.value = this.textContent;
+        });
+    });
+</script>
+{% endblock %}
