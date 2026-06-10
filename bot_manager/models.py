@@ -9,6 +9,10 @@ class TradingBot(models.Model):
     # Bot settings
     settings = models.ForeignKey(TradingSettings, on_delete=models.CASCADE, related_name='bots')
 
+    # Strategy linkage (optional for backward compatibility)
+    strategy_instance = models.ForeignKey('ml_strategy.StrategyInstance', on_delete=models.PROTECT, null=True, blank=True, related_name='bots')
+    artifact = models.ForeignKey('ml_strategy.StrategyArtifact', on_delete=models.PROTECT, null=True, blank=True, related_name='bots')
+
     # Bot status
     is_active = models.BooleanField(default=False)
 

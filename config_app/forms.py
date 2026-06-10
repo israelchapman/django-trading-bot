@@ -31,3 +31,14 @@ class TradingSettingsForm(forms.ModelForm):
             'loss_target': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'tolerance': forms.Select(attrs={'class': 'form-select'}),
         }
+
+
+class TradingSettingsWizardForm(TradingSettingsForm):
+    class Meta(TradingSettingsForm.Meta):
+        # Exclude strategy/ML fields to avoid redundancy in the unified workflow
+        fields = [
+            'symbol', 'interval', 'market_type',
+            'amount', 'trade_type', 'return_percentage',
+            'loss_risk_percentage', 'fee_margin', 'limit_tolerance', 'leverage', 'mode_type',
+            'profit_target', 'loss_target', 'tolerance'
+        ]

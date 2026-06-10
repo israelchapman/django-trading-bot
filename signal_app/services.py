@@ -13,6 +13,47 @@ from execution.binance_client import get_binance_client
 from order.services import OrderService
 from bot_manager.models import MonitoringSession, TradingBot
 
+
+def resolve_signal_source(bot: TradingBot):
+    """Resolve strategy runtime binding for a bot, ensuring artifact-instance compatibility.
+    Returns a dict with strategy_type, params, artifact_uri for now (minimal contract).
+    """
+    import logging
+    logger = logging.getLogger('signal_app.services')
+    try:
+        # Lazy import to avoid circular deps/static analysis errors
+        from ml_strategy.models import StrategyArtifact, StrategyInstance
+    except Exception:
+        StrategyArtifact = None
+        StrategyInstance = None
+
+    st_inst = getattr(bot, 'strategy_instance', None)
+    art = getattr(bot, 'artifact', None)
+
+    if st_inst and art:
+        # Validate linkage
+        if hasattr(art, 'strategy_instance_id') and hasattr(st_inst, 'id') and art.strategy_instance_id != st_inst.id:
+            raise AssertionError("Artifact is not compatible with the bot's StrategyInstance")
+        # Minimal runtime binding info
+        return {
+            'strategy_type': getattr(st_inst, 'strategy_type', None),
+            'params': getattr(st_inst, 'params', {}) or {},
+            'artifact_uri': getattr(art, 'storage_uri', None),
+            'artifact_id': getattr(art, 'artifact_id', None),
+            'artifact_version': getattr(art, 'version', None),
+        }
+
+    # Backward-compat path: fall back to TradingSettings strategy
+    settings = bot.settings
+    return {
+        'strategy_type': getattr(settings, 'strategy', None),
+        'params': {},
+        'artifact_uri': None,
+        'artifact_id': None,
+        'artifact_version': None,
+    }
+
+
 class SignalProcessingService:
     """Service for processing trading signals"""
 
@@ -441,10 +482,11 @@ class SignalGenerationService:
                 model = model_registry.get_model(ml_model_id)
 
                 if model is None:
-                    logger.error(f"ML model {ml_model_id} not found in registry")
+                    logger.error(f"ML model {ml_model_id} not found in registry for session {session.id} ({session.settings.ml_model.name})")
                     return None
 
                 prediction, confidence = SignalGenerationService._get_prediction_from_model(model, features)
+                logger.info(f"ML single prediction: pred={prediction:.4f}, conf={confidence:.4f} for session {session.id} using model {session.settings.ml_model.name}")
 
             elif integration_approach == 'ensemble':
                 # Model Ensemble approach
@@ -541,7 +583,17 @@ class SignalGenerationService:
                 return None
 
             # Generate signal based on prediction
-            threshold = 0.5  # Default threshold
+            # Allow configurable threshold via TradingSettings.trades_data['ml_threshold'] if present
+            threshold = 0.5
+            try:
+                td = getattr(session.settings, 'trades_data', {}) or {}
+                thr = td.get('ml_threshold')
+                if thr is not None:
+                    threshold = float(thr)
+                    if not (0.0 <= threshold <= 1.0):
+                        threshold = 0.5
+            except Exception:
+                threshold = 0.5
 
             if prediction > threshold:
                 # Generate BUY signal
@@ -601,29 +653,129 @@ class SignalGenerationService:
         """
         Helper method to get prediction and confidence from a model.
 
-        Args:
-            model: The ML model to get predictions from
-            features: The features to use for prediction
+        This normalizes a variety of model outputs into a numeric prediction in [0,1]
+        where values > threshold imply BUY and < (1-threshold) imply SELL.
+
+        Supported outputs from model.predict(features):
+        - float/int/np.number → used directly (clipped to [0,1] if outside)
+        - array/list → first element
+        - tuple (pred, conf) → interpreted as (prediction, confidence)
+        - dict with keys like 'action'/'label' and 'confidence'/'score'/'prob'/'p_buy' → mapped accordingly
+        - string label 'buy'/'sell'/'hold' → mapped to 1.0 / 0.0 / 0.5
 
         Returns:
-            Tuple of (prediction, confidence)
+            Tuple of (prediction: float in [0,1], confidence: float in [0,1])
         """
-        prediction = model.predict(features)
+        logger = logging.getLogger('signal_app.services')
+        raw = None
+        try:
+            raw = model.predict(features)
+        except Exception as e:
+            logger.error(f"Model predict() failed: {e}")
+            return 0.5, 0.5
 
-        # Extract first prediction if it's an array
-        if isinstance(prediction, (np.ndarray, list)) and len(prediction) > 0:
-            prediction = prediction[0]
+        prediction = raw
+        confidence = 0.5  # default
 
-        # Get confidence if available
-        confidence = 0.5  # Default confidence
+        # Handle tuple (pred, conf)
+        if isinstance(prediction, tuple) and len(prediction) >= 1:
+            pred_val = prediction[0]
+            conf_val = prediction[1] if len(prediction) > 1 else None
+            prediction = pred_val
+            if conf_val is not None:
+                try:
+                    confidence = float(conf_val)
+                except Exception:
+                    pass
+
+        # Handle dict outputs
+        if isinstance(prediction, dict):
+            d = prediction
+            # Infer action if present
+            action = (d.get('action') or d.get('label') or d.get('decision') or '').strip().lower() if any(k in d for k in ['action','label','decision']) else None
+            # Confidence-like keys
+            conf_keys = ['confidence', 'score', 'prob', 'probability']
+            # Special: p_buy (binary probability)
+            if 'p_buy' in d and isinstance(d['p_buy'], (int, float, np.floating)):
+                try:
+                    pb = float(d['p_buy'])
+                    prediction = max(0.0, min(1.0, pb))
+                    confidence = prediction
+                except Exception:
+                    prediction = 0.5
+            elif action:
+                if action in ['buy','long']:
+                    prediction = 1.0
+                elif action in ['sell','short']:
+                    prediction = 0.0
+                else:
+                    prediction = 0.5
+                for ck in conf_keys:
+                    if ck in d:
+                        try:
+                            confidence = float(d[ck])
+                        except Exception:
+                            pass
+                        break
+            else:
+                # Try generic probability fields
+                for key in ['prob', 'probability', 'score']:
+                    if key in d:
+                        try:
+                            prediction = float(d[key])
+                            prediction = max(0.0, min(1.0, prediction))
+                            confidence = prediction
+                        except Exception:
+                            pass
+                        break
+
+        # Arrays/lists → first element
+        if isinstance(prediction, (np.ndarray, list)):
+            if len(prediction) > 0:
+                prediction = prediction[0]
+
+        # Strings → map to numeric
+        if isinstance(prediction, str):
+            s = prediction.strip().lower()
+            if s in ['buy','long','bull','bullish']:
+                prediction = 1.0
+            elif s in ['sell','short','bear','bearish']:
+                prediction = 0.0
+            else:
+                prediction = 0.5
+
+        # Booleans
+        if isinstance(prediction, (bool, np.bool_)):
+            prediction = 1.0 if prediction else 0.0
+
+        # Numeric cast and clamp
+        try:
+            prediction = float(prediction)
+        except Exception:
+            logger.info(f"Could not interpret model output '{raw}', defaulting to neutral")
+            prediction = 0.5
+
+        # Clamp to [0,1]
+        prediction = max(0.0, min(1.0, prediction))
+
+        # Try predict_proba if confidence not informative
         if hasattr(model, 'predict_proba'):
             try:
                 proba = model.predict_proba(features)
-                # For binary classification, take the probability of the positive class
-                if proba.shape[1] == 2:
-                    confidence = float(proba[0, 1])
+                if isinstance(proba, (np.ndarray, list)):
+                    proba_arr = np.array(proba)
+                    if proba_arr.ndim == 2 and proba_arr.shape[1] >= 2:
+                        confidence = float(proba_arr[0, 1])
+                    elif proba_arr.ndim == 1 and len(proba_arr) > 0:
+                        confidence = float(proba_arr[0])
             except Exception:
                 pass
+
+        # Final clamp for confidence
+        try:
+            confidence = max(0.0, min(1.0, float(confidence)))
+        except Exception:
+            confidence = 0.5
 
         return prediction, confidence
 

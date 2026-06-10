@@ -53,6 +53,19 @@
                         <p><strong>Interval:</strong> {{ session.settings.interval }}</p>
                         <p><strong>Market Type:</strong> <span class="badge bg-info">{{ session.settings.get_market_type_display }}</span></p>
                         <p><strong>Strategy:</strong> <span class="badge bg-primary">{{ session.settings.get_strategy_display }}</span></p>
+                        <div class="mt-2">
+                            <strong>Model Output:</strong>
+                            {% if ml_indicator %}
+                            <span class="badge bg-{{ ml_indicator.badge }}">
+                                {% if ml_indicator.label == 'Long' %}<i class="bi bi-arrow-up"></i>{% elif ml_indicator.label == 'Short' %}<i class="bi bi-arrow-down"></i>{% else %}<i class="bi bi-dash-lg"></i>{% endif %}
+                                {{ ml_indicator.label }}
+                                {% if ml_indicator.confidence %}<small>({{ ml_indicator.confidence|floatformat:2 }})</small>{% endif %}
+                            </span>
+                            <small class="text-muted">at {{ ml_indicator.timestamp|date:"Y-m-d H:i:s" }}</small>
+                            {% else %}
+                            <span class="badge bg-secondary">No ML output yet</span>
+                            {% endif %}
+                        </div>
                     </div>
                     <div class="col-md-6">
                         <p>

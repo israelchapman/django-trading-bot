@@ -15,6 +15,8 @@ models_py = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(models_py)
 
 # Import Django models from the loaded module
+StrategyInstance = models_py.StrategyInstance
+StrategyArtifact = models_py.StrategyArtifact
 MLModel = models_py.MLModel
 TrainingHistory = models_py.TrainingHistory
 PerformanceMetric = models_py.PerformanceMetric
@@ -88,5 +90,7 @@ __all__ = [
     'PredictionLog',
     'AlertConfiguration',
     'Alert',
-    'DataCollectionMetrics'
+    'DataCollectionMetrics',
+    'StrategyInstance',
+    'StrategyArtifact',
 ]

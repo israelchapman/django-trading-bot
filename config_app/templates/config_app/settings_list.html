@@ -67,7 +67,7 @@
                                         <a href="{% url 'config_app:settings_update' setting.id %}" class="btn btn-sm btn-warning">
                                             <i class="bi bi-pencil"></i> Edit
                                         </a>
-                                        <a href="{% url 'bot_manager:bot_create' %}" class="btn btn-sm btn-success">
+                                        <a href="{% url 'workflow:new' %}" class="btn btn-sm btn-success">
                                             <i class="bi bi-robot"></i> Create Bot
                                         </a>
                                         {% if not setting.bots.exists %}

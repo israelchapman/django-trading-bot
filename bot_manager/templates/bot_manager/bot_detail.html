@@ -78,6 +78,19 @@
                                         <p><strong>Interval:</strong> {{ bot.settings.interval }}</p>
                                         <p><strong>Market Type:</strong> <span class="badge bg-info">{{ bot.settings.get_market_type_display }}</span></p>
                                         <p><strong>Strategy:</strong> <span class="badge bg-primary">{{ bot.settings.get_strategy_display }}</span></p>
+                                        <div class="mt-2">
+                                            <strong>Model Output:</strong>
+                                            {% if ml_indicator %}
+                                            <span class="badge bg-{{ ml_indicator.badge }}">
+                                                {% if ml_indicator.label == 'Long' %}<i class="bi bi-arrow-up"></i>{% elif ml_indicator.label == 'Short' %}<i class="bi bi-arrow-down"></i>{% else %}<i class="bi bi-dash-lg"></i>{% endif %}
+                                                {{ ml_indicator.label }}
+                                                {% if ml_indicator.confidence %}<small>({{ ml_indicator.confidence|floatformat:2 }})</small>{% endif %}
+                                            </span>
+                                            <small class="text-muted">at {{ ml_indicator.timestamp|date:"Y-m-d H:i:s" }}</small>
+                                            {% else %}
+                                            <span class="badge bg-secondary">No ML output yet</span>
+                                            {% endif %}
+                                        </div>
                                     </div>
                                     <div class="col-md-6">
                                         <p>
@@ -92,8 +105,29 @@
                                         <p><strong>Last Updated:</strong> {{ bot.updated_at }}</p>
                                     </div>
                                 </div>
-                                <div class="d-flex justify-content-end">
-                                    <a href="{% url 'bot_manager:bot_update' bot.id %}" class="btn btn-warning">
+                                <hr/>
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <h6>Strategy Binding</h6>
+                                        {% if bot.strategy_instance %}
+                                            <p class="mb-1"><strong>Strategy Instance:</strong> {{ bot.strategy_instance.name }} <small class="text-muted">[{{ bot.strategy_instance.strategy_type }}]</small></p>
+                                        {% else %}
+                                            <div class="alert alert-warning py-1 mb-2">
+                                                No Strategy Instance attached. Bot will fall back to legacy Trade Settings.
+                                            </div>
+                                        {% endif %}
+                                        {% if bot.artifact %}
+                                            <p class="mb-1"><strong>Artifact:</strong> {{ bot.artifact.artifact_id }} <span class="badge bg-secondary">v{{ bot.artifact.version }}</span></p>
+                                            <p class="text-truncate"><small class="text-muted">URI: {{ bot.artifact.storage_uri }}</small></p>
+                                        {% else %}
+                                            <div class="alert alert-warning py-1">
+                                                No Artifact selected. If using ML strategy, monitoring cannot start until a model is attached.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end mt-2">
+                                    <a href="{% url 'workflow:edit' bot_id=bot.id %}" class="btn btn-warning">
                                         <i class="bi bi-pencil"></i> Edit Bot
                                     </a>
                                     <a href="{% url 'bot_manager:bot_delete' bot.id %}" class="btn btn-danger ms-2">

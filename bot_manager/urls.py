@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from . import views
 
 app_name = 'bot_manager'
@@ -7,8 +8,11 @@ urlpatterns = [
     # Bot URLs
     path('bots/', views.bot_list, name='bot_list'),
     path('bots/<int:pk>/', views.bot_detail, name='bot_detail'),
-    path('bots/create/', views.bot_create, name='bot_create'),
-    path('bots/<int:pk>/update/', views.bot_update, name='bot_update'),
+
+    # Redirect legacy create/update to unified single-page workflow
+    path('bots/create/', RedirectView.as_view(pattern_name='workflow:new', permanent=False), name='bot_create'),
+    path('bots/<int:pk>/update/', RedirectView.as_view(pattern_name='workflow:edit', permanent=False), name='bot_update'),
+
     path('bots/<int:pk>/delete/', views.bot_delete, name='bot_delete'),
     path('market-data/', views.market_data_list, name='market_data_list'),
     path('market-data/<str:symbol>/<str:interval>/', views.market_data_detail, name='market_data_detail'),

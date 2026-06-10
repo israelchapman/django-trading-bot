@@ -256,19 +256,45 @@ class ModelRegistry:
         # Import the model class
         try:
             # Import the model class dynamically
-            module_path = "ml_strategy.models"
+            base_module = "ml_strategy.models"
+            module_path = base_module
             if "." in model_type:
                 # If the model type includes a module path, use it
                 sub_module, class_name = model_type.rsplit(".", 1)
                 # Ensure we're importing from ml_strategy.models.sub_module
-                module_path = f"{module_path}.{sub_module}"
+                module_path = f"{base_module}.{sub_module}"
             else:
                 # Otherwise, assume it's in the base module
                 class_name = model_type
 
-            # Import the module
+            # Import the module, with fallbacks for common subpackages
             import importlib
-            module = importlib.import_module(module_path)
+            try:
+                module = importlib.import_module(module_path)
+            except ModuleNotFoundError as e:
+                # Attempt known subpackages if the provided path omitted them
+                tail = module_path[len(base_module) + 1:] if module_path.startswith(base_module + ".") else module_path
+                candidates = [
+                    f"{base_module}.alpha.{tail}",
+                    f"{base_module}.regime.{tail}",
+                    f"{base_module}.risk.{tail}",
+                    f"{base_module}.execution.{tail}",
+                ]
+                module = None
+                for cand in candidates:
+                    try:
+                        module = importlib.import_module(cand)
+                        logger.info(f"Loaded model module via fallback path: {cand}")
+                        break
+                    except ModuleNotFoundError:
+                        continue
+                if module is None:
+                    # Re-raise the original error with a clearer hint
+                    logger.error(
+                        f"Failed to import model module '{module_path}' (class {class_name}). "
+                        f"Tried fallbacks: {candidates}. Ensure the file exists and packages have __init__.py."
+                    )
+                    raise e
 
             # Get the model class
             model_class = getattr(module, class_name)

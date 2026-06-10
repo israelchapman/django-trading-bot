@@ -116,12 +116,22 @@ def model_detail(request, model_id):
     # Get the model
     model = model_registry.get_model(model_id)
 
-    # Get model from database
+    # Get model from database with robust lookup (handles non-UUID identifiers)
     from ml_strategy.models import MLModel
+    db_model = None
+    # Try UUID-based lookup first
     try:
-        db_model = MLModel.objects.get(id=model_id)
-    except MLModel.DoesNotExist:
+        import uuid as _uuid
+        _uuid_val = _uuid.UUID(str(model_id))
+        db_model = MLModel.objects.filter(id=_uuid_val).first()
+    except (ValueError, TypeError):
         db_model = None
+
+    # If not found by UUID, fallback to name from registry metadata
+    if db_model is None and model_metadata:
+        model_name = model_metadata.get('name')
+        if model_name:
+            db_model = MLModel.objects.filter(name=model_name).order_by('-updated_at').first()
 
     # Get alert configurations for this model
     alert_configs = []

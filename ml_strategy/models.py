@@ -4,6 +4,63 @@ import uuid
 import json
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
+import hashlib
+
+
+class StrategyType(models.TextChoices):
+    SMA = "sma", "SMA Crossover"
+    LSTM = "lstm", "LSTM"
+    TRANSFORMER = "transformer", "Transformer"
+    RSI = "rsi", "RSI"
+    MACD = "macd", "MACD"
+    CUSTOM = "custom", "Custom"
+    ML_MODEL = "ml_model", "ML Model"
+
+
+class StrategyInstance(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True)
+    strategy_type = models.CharField(max_length=32, choices=StrategyType.choices)
+    name = models.CharField(max_length=128)
+    params = models.JSONField(default=dict, blank=True)
+    params_hash = models.CharField(max_length=64, editable=False, db_index=True)
+    code_version = models.CharField(max_length=64, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'ml_strategy'
+        indexes = [models.Index(fields=["strategy_type", "params_hash"]) ]
+
+    def save(self, *args, **kwargs):
+        # stable hash of params JSON + strategy_type + code_version (if provided)
+        payload = json.dumps(self.params, sort_keys=True)
+        basis = f"{self.strategy_type}|{payload}|{self.code_version or ''}"
+        self.params_hash = hashlib.sha256(basis.encode('utf-8')).hexdigest()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} [{self.strategy_type}]"
+
+
+class StrategyArtifact(models.Model):
+    strategy_instance = models.ForeignKey(StrategyInstance, on_delete=models.PROTECT, related_name="artifacts")
+    artifact_id = models.CharField(max_length=64)
+    version = models.CharField(max_length=32)
+    storage_uri = models.TextField()
+    metrics = models.JSONField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+    code_version = models.CharField(max_length=64, blank=True, null=True)
+
+    class Meta:
+        app_label = 'ml_strategy'
+        unique_together = ("artifact_id", "version")
+        indexes = [models.Index(fields=["artifact_id", "version"]) ]
+
+    def __str__(self):
+        return f"{self.artifact_id}:{self.version} -> {self.strategy_instance_id}"
+
+    def is_compatible_with(self, instance: StrategyInstance) -> bool:
+        return instance and self.strategy_instance_id == instance.id
 
 
 class MLModel(models.Model):

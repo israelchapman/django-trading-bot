@@ -37,6 +37,9 @@ urlpatterns = [
     path('signal/', include('signal_app.urls')),
     path('order/', include('order.urls')),
     path('ml_strategy/', include('ml_strategy.urls')),
+    path('workflow/', include(('bot_manager.workflow_urls', 'workflow'), namespace='workflow')),
+    # Django auth (login, logout, password reset)
+    path('accounts/', include('django.contrib.auth.urls')),
 
     # Redirects from old URLs to new URLs
     path('settings/', RedirectView.as_view(pattern_name='dashboard:index', permanent=True)),
